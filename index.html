@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="ОНК 2.0: офлайн-приложение для посещений СИЗО, сервер комиссии и локальный ИИ, который готовит проекты предписаний со ссылками на нормы.">
+<title>ОНК 2.0: мониторинг СИЗО без интернета</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  /* Тема до первой отрисовки, чтобы страница не мигала. */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('onk-theme'); } catch (e) {}
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+/*
+ * Лендинг ОНК 2.0. Система та же, что у лендинга Offline Sales Analytics (графит, крупные
+ * заголовки по центру, бенто, живое окно продукта); акцент синий, как в админке ОНК.
+ * Классы по BEM, плоские селекторы, хуки для JS на data-атрибутах. Без внешних скриптов.
+ */
+:root {
+  --bg: #ffffff; --surface: #f5f5f7; --surface-2: #e9e9ec; --elev: #ffffff;
+  --text: #1d1d1f; --text-2: #5f5f64; --text-3: #6e6e73;
+  --line: rgba(0, 0, 0, .09); --line-strong: rgba(0, 0, 0, .14);
+  --btn: #1d1d1f; --btn-text: #ffffff; --btn-2: rgba(0, 0, 0, .06);
+  --accent: #2f73d9; --accent-text: #1d58b0; --accent-soft: rgba(47, 115, 217, .13); --on-accent: #ffffff;
+  --positive: #16a34a; --positive-text: #13803b; --negative: #dc2626; --negative-text: #b91c1c;
+  --win-bg: #fafafa; --win-side: #f1f1f2; --win-card: #ffffff;
+  --shadow-lg: 0 40px 100px -24px rgba(0, 0, 0, .28);
+  --radius-l: 26px; --radius-m: 18px;
+  --max: 1120px; --gutter: 24px;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0a0a0b; --surface: #141415; --surface-2: #222224; --elev: #1b1b1d;
+    --text: #f2f2f3; --text-2: #a1a1a6; --text-3: #8a8a90;
+    --line: rgba(255, 255, 255, .1); --line-strong: rgba(255, 255, 255, .16);
+    --btn: #f2f2f3; --btn-text: #0a0a0b; --btn-2: rgba(255, 255, 255, .09);
+    --accent: #5e9cff; --accent-text: #8cbaff; --accent-soft: rgba(94, 156, 255, .16); --on-accent: #06152b;
+    --positive: #4cc38a; --positive-text: #4cc38a; --negative: #e5484d; --negative-text: #ff7b80;
+    --win-bg: #141415; --win-side: #0f0f10; --win-card: #19191b;
+    --shadow-lg: 0 40px 100px -20px rgba(0, 0, 0, .85);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0a0a0b; --surface: #141415; --surface-2: #222224; --elev: #1b1b1d;
+  --text: #f2f2f3; --text-2: #a1a1a6; --text-3: #8a8a90;
+  --line: rgba(255, 255, 255, .1); --line-strong: rgba(255, 255, 255, .16);
+  --btn: #f2f2f3; --btn-text: #0a0a0b; --btn-2: rgba(255, 255, 255, .09);
+  --accent: #5e9cff; --accent-text: #8cbaff; --accent-soft: rgba(94, 156, 255, .16); --on-accent: #06152b;
+  --positive: #4cc38a; --positive-text: #4cc38a; --negative: #e5484d; --negative-text: #ff7b80;
+  --win-bg: #141415; --win-side: #0f0f10; --win-card: #19191b;
+  --shadow-lg: 0 40px 100px -20px rgba(0, 0, 0, .85);
+  color-scheme: dark;
+}
+
+/* ───────────── база ───────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font); font-size: 17px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  transition: background-color .35s, color .35s;
+}
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--accent-text); text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; }
+a, button, summary, [role="tab"], input[type="range"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+svg { display: block; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+code { font-family: var(--mono); }
+
+.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.container { max-width: calc(var(--max) + var(--gutter) * 2); margin: 0 auto; padding: 0 var(--gutter); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 16px; top: -60px; z-index: 70; padding: 10px 14px; border-radius: 10px; background: var(--elev); color: var(--text); }
+.skip:focus { top: 12px; }
+
+/* Появление при прокрутке: без JS всё видно сразу. */
+.reveal { transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: var(--d, 0s); }
+.reveal--pending { opacity: 0; transform: translateY(28px); }
+.reveal--in { opacity: 1; transform: none; }
+
+.progress { position: fixed; inset: 0 0 auto 0; height: 2px; z-index: 60; transform-origin: 0 50%; transform: scaleX(0); background: var(--accent); pointer-events: none; }
+
+/* ───────────── навигация ───────────── */
+.nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 50; height: 56px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+  transition: transform .45s var(--ease), background-color .35s;
+}
+.nav--hidden { transform: translateY(-100%); }
+.nav__inner { height: 56px; display: flex; align-items: center; gap: 20px; }
+.nav__brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -.01em; color: var(--text); }
+.nav__brand:hover { text-decoration: none; }
+.nav__mark { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: var(--on-accent); font-size: 8.5px; font-weight: 700; letter-spacing: .03em; transition: transform .5s var(--ease); }
+.nav__links { display: flex; gap: 24px; margin-left: auto; }
+.nav__link { position: relative; color: var(--text-2); font-size: 14px; transition: color .2s; }
+.nav__link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1.5px; border-radius: 1px; background: var(--accent); transform: scaleX(0); transition: transform .35s var(--ease); }
+.nav__link:hover { color: var(--text); text-decoration: none; }
+.nav__link--active { color: var(--text); }
+.nav__link--active::after { transform: scaleX(1); }
+.nav__tools { display: flex; align-items: center; gap: 8px; margin-left: 8px; }
+.icon-button {
+  width: 36px; height: 36px; border-radius: 50%; border: 0;
+  display: grid; place-items: center; background: var(--btn-2); color: var(--text);
+  transition: transform .25s var(--ease), background-color .2s;
+}
+.icon-button:hover { background: var(--surface-2); }
+.icon-button:active { transform: scale(.9); }
+.icon-button__icon { width: 16px; height: 16px; animation: spin-in .45s var(--ease); }
+@keyframes spin-in { from { transform: rotate(-90deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ───────────── кнопки ───────────── */
+.button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 980px; font-weight: 600; white-space: nowrap; letter-spacing: -.01em;
+  padding: 15px 28px; font-size: 17px; background: var(--btn); color: var(--btn-text); border: 0;
+  transition: filter .2s, background-color .2s, box-shadow .3s var(--ease);
+}
+.button:hover { text-decoration: none; filter: brightness(1.18); box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--btn) 60%, transparent); }
+.button:active { filter: brightness(.92); }
+.button--small { padding: 8px 16px; font-size: 14px; }
+.button--ghost { background: var(--btn-2); color: var(--text); }
+.button--ghost:hover { filter: none; background: var(--surface-2); box-shadow: none; }
+.button__icon { width: 19px; height: 19px; }
+
+/* ───────────── первый экран ───────────── */
+.hero { padding: 140px 0 24px; text-align: center; }
+.hero__eyebrow { display: inline-flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+.hero__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--positive); animation: live 2.4s 3; }
+@keyframes live { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--positive) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
+.hero__title { margin: 0 auto 20px; max-width: 1000px; font-size: clamp(40px, 6.8vw, 80px); line-height: 1.03; letter-spacing: -.04em; font-weight: 700; }
+.hero__line { display: block; }
+.hero__line--soft { color: var(--text-3); }
+.hero__lead { max-width: 720px; margin: 0 auto 32px; font-size: clamp(18px, 1.9vw, 21px); color: var(--text-2); line-height: 1.45; }
+.hero__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 18px; }
+.hero__meta { font-size: 14px; color: var(--text-3); margin-bottom: 22px; }
+.hero__chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 0; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.hero__chip::before { content: "·"; margin: 0 10px; color: var(--text-3); }
+.hero__chip--first::before { content: none; }
+
+/* ───────────── окно админки ───────────── */
+.showcase { padding: 64px 0 48px; }
+.showcase__stage { position: relative; width: min(1060px, 100%); margin: 0 auto; }
+.showcase__hint { margin-top: 18px; text-align: center; font-size: 14px; color: var(--text-3); }
+
+.win { position: relative; border-radius: 16px; overflow: hidden; background: var(--win-bg); border: 1px solid var(--line-strong); box-shadow: var(--shadow-lg); font-size: 14px; line-height: 1.45; text-align: left; }
+.win__bar { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--line); background: var(--win-side); }
+.win__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--surface-2); }
+.win__title { margin: 0 auto; transform: translateX(-26px); font-size: 12px; color: var(--text-3); }
+.win__body { display: grid; grid-template-columns: 210px minmax(0, 1fr); height: clamp(500px, 58vw, 620px); }
+.win__side { background: var(--win-side); border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+.win__brand { display: flex; align-items: center; gap: 8px; padding: 2px 8px 14px; font-weight: 600; font-size: 13px; }
+.win__brand-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--accent); color: var(--on-accent); font-size: 6.5px; font-weight: 700; }
+.win__item { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 9px; border-radius: 8px; color: var(--text-2); font-size: 13px; }
+.win__item--on { background: var(--btn-2); color: var(--text); }
+.win__item-icon { width: 16px; height: 16px; }
+.win__label { margin: 14px 9px 6px; font-size: 11.5px; color: var(--text-3); }
+.win__foot { margin-top: auto; padding: 10px 9px 2px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 11.5px; color: var(--text-3); display: flex; align-items: center; gap: 7px; }
+.win__foot-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--positive); }
+.win__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.win__head { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+.win__head-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win__chip { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 8px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
+.win__chip-icon { width: 14px; height: 14px; }
+.win__chat { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 18px 22px 8px; display: flex; flex-direction: column; }
+.win__chat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 28px; background: linear-gradient(var(--win-bg), transparent); z-index: 1; pointer-events: none; }
+.win__chat-inner { margin-top: auto; display: flex; flex-direction: column; gap: 14px; }
+.win__composer { padding: 10px 22px 16px; }
+.win__suggestions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.win__suggestion { border: 1px solid var(--line-strong); background: var(--win-card); color: var(--text-2); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; transition: color .2s, border-color .2s, transform .25s var(--ease), background-color .2s; }
+.win__suggestion:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
+.win__suggestion:active { transform: scale(.96); }
+.win__suggestion--on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.win__suggestion--on:hover { color: var(--on-accent); }
+.win__input { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--win-card); color: var(--text-3); font-size: 13.5px; }
+.win__typed { flex: 1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win__send { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: var(--btn); color: var(--btn-text); transition: transform .2s var(--ease); }
+.win__send--press { transform: scale(.86); }
+.win__send-icon { width: 16px; height: 16px; }
+
+.msg { align-self: flex-end; max-width: 72%; padding: 9px 14px; border-radius: 14px 14px 4px 14px; background: var(--btn-2); animation: pop .45s var(--ease) both; }
+@keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+.reply { display: flex; flex-direction: column; gap: 10px; animation: pop .45s var(--ease) both; }
+.reply__steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.reply__step { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 7px; border-radius: 999px; font-size: 12px; color: var(--text-3); background: var(--btn-2); opacity: 0; transform: translateY(4px); transition: opacity .3s, transform .4s var(--ease), color .3s; }
+.reply__step--show { opacity: 1; transform: none; }
+.reply__step--done { color: var(--text-2); }
+.reply__spin { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--text-3); border-top-color: transparent; animation: spin .7s linear infinite; }
+.reply__spin--done { border: 0; animation: none; background: var(--positive); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.reply__body { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 12px; opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .6s var(--ease); }
+.reply__body--show { opacity: 1; transform: none; }
+.reply__note { font-size: 13.5px; color: var(--text-2); opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .6s var(--ease); }
+.reply__note--show { opacity: 1; transform: none; }
+.reply__strong { color: var(--text); font-weight: 600; }
+
+.card { background: var(--win-card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.card__title { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-3); margin-bottom: 8px; }
+.card__heading { font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+.card__text { color: var(--text-2); font-size: 13px; }
+.card__basis { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 9px; background: var(--win-side); font-size: 12.5px; }
+.card__quote { font-family: var(--mono); font-size: 12px; color: var(--text); }
+.card__row { display: grid; grid-template-columns: 22px minmax(0, 1fr) 84px; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.card__row--first { border-top: 0; padding-top: 0; }
+.card__n { font-family: var(--mono); color: var(--text-3); }
+.card__date { font-family: var(--mono); font-size: 12px; color: var(--text); text-align: right; }
+.badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--btn-2); color: var(--text-3); white-space: nowrap; }
+.badge--ok { background: color-mix(in srgb, var(--positive) 14%, transparent); color: var(--positive-text); }
+.badge--bad { background: color-mix(in srgb, var(--negative) 14%, transparent); color: var(--negative-text); }
+.badge--accent { background: var(--accent-soft); color: var(--accent-text); }
+
+.kpi { display: flex; flex-direction: column; gap: 10px; }
+.kpi__card { flex: 1; display: flex; flex-direction: column; justify-content: center; background: var(--win-card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.kpi__value { font-family: var(--mono); font-size: 22px; letter-spacing: -.02em; }
+.kpi__value--bad { color: var(--negative-text); }
+.kpi__label { font-size: 12px; color: var(--text-3); }
+
+.netcard {
+  position: absolute; left: 50%; bottom: 7%; width: min(390px, 88%); z-index: 3;
+  padding: 18px 20px; border-radius: 20px; font-size: 14px;
+  background: color-mix(in srgb, var(--elev) 88%, transparent);
+  backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid var(--line-strong); box-shadow: var(--shadow-lg);
+  opacity: 0; transform: translate(-50%, 24px); pointer-events: none;
+  transition: opacity .6s var(--ease), transform .7s var(--ease);
+}
+.netcard--show { opacity: 1; transform: translate(-50%, 0); }
+.netcard__title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.netcard__icon { width: 20px; height: 20px; color: var(--accent-text); }
+.netcard__row { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); color: var(--text-2); }
+.netcard__row--first { border-top: 0; }
+.netcard__value { font-weight: 500; color: var(--text); text-align: right; }
+
+/* ───────────── разделы ───────────── */
+.section { padding: 128px 0; }
+.section--flush { padding-top: 0; }
+.section--near { padding-top: 40px; }
+.section__head { text-align: center; max-width: 820px; margin: 0 auto 64px; }
+.section__kicker { margin-bottom: 12px; font-size: 17px; font-weight: 600; color: var(--accent-text); }
+.section__title { margin-bottom: 18px; font-size: clamp(34px, 5vw, 60px); line-height: 1.05; letter-spacing: -.035em; font-weight: 700; }
+.section__title-line { display: block; }
+.section__lead { margin: 0 auto; max-width: 660px; font-size: clamp(17px, 1.6vw, 20px); color: var(--text-2); }
+
+/* ───────────── бенто ───────────── */
+.bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+.bento__cell { display: flex; }
+.bento__cell--w2 { grid-column: span 2; }
+.bento__cell--w3 { grid-column: span 3; }
+.bento__cell--w4 { grid-column: span 4; }
+.tile { position: relative; overflow: hidden; width: 100%; border-radius: var(--radius-l); background: var(--surface); padding: 32px; min-height: 360px; display: flex; flex-direction: column; --mx: 50%; --my: 50%; }
+.tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(420px circle at var(--mx) var(--my), color-mix(in srgb, var(--text) 6%, transparent), transparent 60%); }
+.tile:hover::after { opacity: 1; }
+.tile__tag { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--text-3); margin-bottom: 10px; }
+.tile__title { margin-bottom: 10px; font-size: clamp(22px, 2.3vw, 28px); line-height: 1.15; letter-spacing: -.025em; font-weight: 700; }
+.tile__text { color: var(--text-2); font-size: 16px; max-width: 46ch; }
+.tile__viz { margin-top: auto; padding-top: 28px; }
+
+.flow { position: relative; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; align-items: start; padding: 8px 0; }
+.flow__line { position: absolute; left: 28px; right: 28px; top: 36px; height: 2px; background: repeating-linear-gradient(90deg, var(--line-strong) 0 6px, transparent 6px 12px); }
+.flow__packet { position: absolute; top: 31px; left: 28px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); animation: packet 4.2s var(--ease) infinite alternate; }
+@keyframes packet { from { left: 28px; } to { left: calc(100% - 40px); } }
+.flow__node { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); text-align: center; }
+.flow__icon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--elev); border: 1px solid var(--line); color: var(--text); }
+.flow__icon--hot { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.wall { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding: 12px 16px; border-radius: 14px; background: var(--elev); border: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+.wall__label { display: flex; align-items: center; gap: 10px; }
+.wall__icon { width: 18px; height: 18px; color: var(--text-3); }
+.wall__value { font-family: var(--mono); font-weight: 500; color: var(--text); }
+
+.gline { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--elev); border: 1px solid var(--line); font-family: var(--mono); font-size: 13px; color: var(--text-2); transition: border-color .3s, color .3s; }
+.gline--ok { border-color: color-mix(in srgb, var(--positive) 45%, transparent); color: var(--text); }
+.gline--bad { border-color: color-mix(in srgb, var(--negative) 45%, transparent); }
+.gline__code { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gline__code--struck { text-decoration: line-through; text-decoration-color: var(--negative); }
+.gline__badge { font-family: var(--font); }
+.glines { display: flex; flex-direction: column; gap: 10px; }
+
+.switches { display: flex; flex-direction: column; background: var(--elev); border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px; }
+.switches__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--text-2); }
+.switches__row--first { border-top: 0; }
+.toggle { position: relative; width: 36px; height: 21px; border-radius: 999px; background: var(--surface-2); flex-shrink: 0; transition: background-color .3s; }
+.toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .35s var(--ease); }
+.toggle--on { background: var(--positive); }
+.toggle--on::after { transform: translateX(15px); }
+
+/* ───────────── цифры ───────────── */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.stats__cell { display: flex; }
+.stat { width: 100%; padding: 32px 28px; border-radius: var(--radius-l); background: var(--surface); }
+.stat__value { font-size: clamp(40px, 5vw, 64px); font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat__unit { font-size: .45em; letter-spacing: -.01em; color: var(--text-2); margin-left: 4px; font-weight: 600; }
+.stat__text { margin-top: 14px; color: var(--text-2); font-size: 15px; }
+
+/* ───────────── как это работает ───────────── */
+.pipe { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.pipe__track { position: absolute; left: 10%; right: 10%; top: 31px; height: 2px; background: var(--line-strong); border-radius: 2px; overflow: hidden; }
+.pipe__fill { position: absolute; inset: 0; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+.pipe__step { position: relative; text-align: center; padding: 0 6px; }
+.pipe__num { width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 20px; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); color: var(--text-2); position: relative; z-index: 1; transition: background-color .4s, color .4s, border-color .4s, transform .5s var(--ease); }
+.pipe__num--lit { background: var(--accent); color: var(--on-accent); border-color: var(--accent); transform: translateY(-3px); }
+.pipe__name { margin-bottom: 8px; font-size: 19px; letter-spacing: -.015em; }
+.pipe__text { font-size: 15px; color: var(--text-2); }
+
+/* ───────────── возможности ───────────── */
+.features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.features__cell { display: flex; }
+.fcard { position: relative; width: 100%; padding: 26px 24px; border-radius: var(--radius-m); background: var(--surface); transition: transform .45s var(--ease), background-color .3s; overflow: hidden; --mx: 50%; --my: 50%; }
+.fcard::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s; background: radial-gradient(260px circle at var(--mx) var(--my), var(--accent-soft), transparent 65%); }
+.fcard:hover { transform: translateY(-4px); }
+.fcard:hover::after { opacity: 1; }
+.fcard__icon { width: 26px; height: 26px; margin-bottom: 18px; color: var(--text); }
+.fcard__title { margin-bottom: 6px; font-size: 17px; letter-spacing: -.01em; }
+.fcard__text { font-size: 14.5px; color: var(--text-2); line-height: 1.45; }
+
+/* ───────────── проверка камеры: живой расчёт ───────────── */
+.picker { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+.picker__controls { position: sticky; top: 84px; padding: 28px; border-radius: var(--radius-l); background: var(--surface); display: flex; flex-direction: column; gap: 24px; }
+.picker__right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.control__label { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-2); margin-bottom: 10px; }
+.control__value { font-family: var(--mono); color: var(--text); }
+.control__range { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; margin: 0; }
+.control__range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--surface-2) var(--p, 0%)); }
+.control__range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--surface-2); }
+.control__range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+.control__range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35), 0 0 0 .5px rgba(0, 0, 0, .1); transition: transform .2s var(--ease); }
+.control__range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.control__range::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.control__ticks { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--text-3); margin-top: 4px; }
+.control__note { font-size: 13px; color: var(--text-3); line-height: 1.45; }
+
+.seg { position: relative; display: inline-flex; padding: 2px; border-radius: 999px; background: var(--btn-2); }
+.seg--wide { display: flex; width: 100%; }
+.seg__thumb { position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 999px; background: var(--elev); box-shadow: 0 1px 3px rgba(0, 0, 0, .14); transition: transform .4s var(--ease), width .4s var(--ease); }
+.seg__button { position: relative; z-index: 1; border: 0; background: none; font-size: 14px; font-weight: 600; padding: 8px 16px; border-radius: 999px; color: var(--text-2); transition: color .25s; white-space: nowrap; }
+.seg__button:hover { color: var(--text); }
+.seg__button--on { color: var(--text); }
+.seg__button--small { padding: 4px 10px; font-size: 12px; letter-spacing: .02em; }
+.seg__button--wide { flex: 1; padding: 8px 4px; font-size: 13px; text-align: center; }
+
+.cell { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 28px; align-items: center; padding: 28px; border-radius: var(--radius-l); background: var(--surface); overflow: hidden; }
+.cell__art { display: grid; justify-items: center; gap: 12px; }
+.cell__svg { width: 140px; height: 140px; }
+.cell__room { fill: var(--elev); stroke: var(--line-strong); stroke-width: 1.5; transition: all .6s var(--ease); }
+.cell__seat { fill: var(--surface-2); transition: fill .35s var(--ease); }
+.cell__seat--ok { fill: var(--positive); }
+.cell__seat--bad { fill: var(--negative); }
+.cell__cap { text-align: center; font-size: 13px; color: var(--text-3); line-height: 1.35; }
+.cell__cap-name { display: block; font-size: 15px; color: var(--text); font-weight: 600; }
+.cell__info { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cell__top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; }
+.cell__k { width: 100%; font-size: 13px; color: var(--text-3); }
+.cell__value { font-size: clamp(24px, 2.6vw, 32px); letter-spacing: -.03em; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cell__status { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; }
+.cell__status--ok { color: var(--positive-text); }
+.cell__status--bad { color: var(--negative-text); }
+.cell__status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.membar__head { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+.membar__v { font-family: var(--mono); color: var(--text); }
+.membar__track { position: relative; height: 26px; border-radius: 8px; background: var(--btn-2); margin-bottom: 22px; }
+.membar__fill { position: absolute; left: 5px; top: 5px; bottom: 5px; border-radius: 5px; background: var(--positive); transition: width .7s var(--ease), background-color .4s; }
+.membar__fill--bad { background: var(--negative); }
+.membar__mark { position: absolute; top: -3px; bottom: -3px; left: 50%; border-left: 1px solid var(--text); }
+.membar__mark-label { position: absolute; top: calc(100% + 3px); left: 0; transform: translateX(-50%); font-family: var(--mono); font-size: 10.5px; color: var(--text); white-space: nowrap; }
+.membar__scale { position: absolute; top: calc(100% + 3px); font-family: var(--mono); font-size: 10.5px; color: var(--text-3); }
+.membar__scale--start { left: 0; }
+.membar__scale--end { right: 0; }
+
+.mlist { display: flex; flex-direction: column; gap: 12px; }
+.mrow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; padding: 22px 24px; border-radius: var(--radius-m); background: var(--surface); border: 1px solid transparent; transition: border-color .4s, opacity .4s, transform .5s var(--ease); }
+.mrow:hover { transform: translateX(4px); }
+.mrow--rec { border-color: var(--accent); }
+.mrow--muted { opacity: .55; }
+.mrow__title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 18px; letter-spacing: -.015em; }
+.mrow__text { grid-column: 1; font-size: 14.5px; color: var(--text-2); }
+.mrow__spec { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-family: var(--mono); font-size: 12.5px; color: var(--text-3); line-height: 1.7; }
+
+/* ───────────── установка ───────────── */
+.install__tabs { display: flex; justify-content: center; margin-bottom: 28px; }
+.install__panes { max-width: 860px; margin: 0 auto; }
+.install__pane { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; animation: pane-in .55s var(--ease); }
+@keyframes pane-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.install__req { max-width: 860px; margin: 22px auto 0; text-align: center; font-size: 14px; color: var(--text-3); }
+.istep { padding: 26px 24px; border-radius: var(--radius-m); background: var(--surface); display: flex; flex-direction: column; gap: 10px; }
+.istep__n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 600; background: var(--btn-2); }
+.istep__title { margin-top: 4px; font-size: 17px; }
+.istep__text { font-size: 14.5px; color: var(--text-2); }
+.istep__code { font-family: var(--mono); font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+.code { grid-column: 1 / -1; position: relative; border-radius: var(--radius-m); background: var(--surface); padding: 20px 56px 20px 22px; font-family: var(--mono); font-size: 14px; line-height: 1.75; overflow-x: auto; white-space: pre; }
+.code__comment { color: var(--text-3); }
+.copy { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: 10px; border: 0; display: grid; place-items: center; background: var(--btn-2); color: var(--text-2); transition: transform .2s var(--ease), color .2s, background-color .2s; }
+.copy:hover { color: var(--text); background: var(--surface-2); }
+.copy:active { transform: scale(.88); }
+.copy__icon { width: 16px; height: 16px; }
+.copy__icon--ok { color: var(--positive-text); }
+
+/* ───────────── вопросы ───────────── */
+.faq { max-width: 820px; margin: 0 auto; }
+.faq__item { border-bottom: 1px solid var(--line); }
+.faq__summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 0; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+.faq__summary::-webkit-details-marker { display: none; }
+.faq__pm { position: relative; width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; background: var(--btn-2); transition: transform .45s var(--ease), background-color .2s; }
+.faq__pm::before, .faq__pm::after { content: ""; position: absolute; left: 50%; top: 50%; width: 11px; height: 1.75px; border-radius: 1px; background: var(--text); transform: translate(-50%, -50%); transition: transform .45s var(--ease); }
+.faq__pm::after { transform: translate(-50%, -50%) rotate(90deg); }
+.faq__pm--open { transform: rotate(180deg); background: var(--accent-soft); }
+.faq__pm--open::after { transform: translate(-50%, -50%) rotate(0deg); }
+.faq__answer { margin-bottom: 22px; color: var(--text-2); max-width: 70ch; }
+
+/* ───────────── что нового ───────────── */
+.log { max-width: 820px; margin: 0 auto; }
+.rel { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; padding: 28px; border-radius: var(--radius-l); background: var(--surface); }
+.rel__version { font-family: var(--mono); font-size: 15px; }
+.rel__date { display: block; margin-top: 4px; font-family: var(--font); color: var(--text-3); font-size: 13px; }
+.rel__latest { display: inline-block; margin-top: 10px; font-family: var(--font); font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); }
+.rel__title { margin-bottom: 10px; font-size: 19px; letter-spacing: -.015em; }
+.rel__list { list-style: disc; padding-left: 18px; color: var(--text-2); font-size: 15px; display: grid; gap: 6px; }
+
+/* ───────────── финал ───────────── */
+.cta { padding: 140px 0 120px; text-align: center; overflow: hidden; }
+.cta__mark { display: grid; place-items: center; width: 120px; height: 120px; margin: 0 auto 40px; border-radius: 32px; background: var(--accent); color: var(--on-accent); font-size: 34px; font-weight: 700; letter-spacing: .02em; box-shadow: 0 30px 50px -10px color-mix(in srgb, var(--accent) 45%, transparent); transform: rotate(var(--r, -12deg)) translateY(var(--y, 40px)); transition: transform .2s linear; }
+.cta__title { margin: 0 auto 18px; max-width: 840px; font-size: clamp(38px, 5.8vw, 72px); line-height: 1.03; letter-spacing: -.04em; font-weight: 700; }
+.cta__lead { margin: 0 auto 32px; max-width: 580px; font-size: 19px; color: var(--text-2); }
+.cta__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+.footer { border-top: 1px solid var(--line); padding: 32px 0 44px; font-size: 13px; color: var(--text-3); }
+.footer__inner { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; }
+.footer__links { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.footer__link { color: var(--text-2); }
+.footer__link:hover { color: var(--text); }
+
+/* ───────────── адаптив ───────────── */
+@media (max-width: 1020px) {
+  .nav__links { display: none; }
+  .nav__tools { margin-left: auto; }
+  .bento__cell--w2, .bento__cell--w4 { grid-column: span 3; }
+  .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .picker { grid-template-columns: minmax(0, 1fr); }
+  .picker__controls { position: static; }
+  .cell { grid-template-columns: 130px minmax(0, 1fr); gap: 20px; padding: 22px; }
+  .cell__svg { width: 120px; height: 120px; }
+  .reply__body { grid-template-columns: minmax(0, 1fr); }
+  .kpi { flex-direction: row; }
+}
+@media (max-width: 767px) {
+  :root { --gutter: 16px; }
+  body { font-size: 16px; }
+  .hero { padding-top: 112px; }
+  .section { padding: 88px 0; }
+  .section--flush { padding-top: 0; }
+  .section--near { padding-top: 24px; }
+  .section__head { margin-bottom: 44px; }
+  .bento { grid-template-columns: minmax(0, 1fr); }
+  .bento__cell--w2, .bento__cell--w3, .bento__cell--w4 { grid-column: auto; }
+  .tile { padding: 26px 22px; min-height: 0; }
+  .win__body { grid-template-columns: minmax(0, 1fr); height: 640px; }
+  .win__side { display: none; }
+  .win__title { transform: none; }
+  .win__chat { padding: 14px 14px 6px; }
+  .win__composer { padding: 8px 14px 14px; }
+  .win__chip { display: none; }
+  .msg { max-width: 88%; }
+  .kpi { display: none; }
+  .card__row { grid-template-columns: 18px minmax(0, 1fr); }
+  .card__date { grid-column: 2; text-align: left; }
+  .pipe { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .pipe__track { display: none; }
+  .pipe__step { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 16px; text-align: left; align-items: start; }
+  .pipe__num { width: 56px; height: 56px; margin: 0; border-radius: 16px; }
+  .features { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: minmax(0, 1fr); }
+  .install__pane { grid-template-columns: minmax(0, 1fr); }
+  .code { font-size: 13px; padding-right: 52px; }
+  .seg__button { padding: 8px 12px; font-size: 13px; }
+  .rel { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 22px; }
+  .cell { grid-template-columns: minmax(0, 1fr); }
+  .cell__art { grid-template-columns: 96px minmax(0, 1fr); justify-items: start; align-items: center; gap: 14px; }
+  .cell__svg { width: 96px; height: 96px; }
+  .cell__cap { text-align: left; }
+  .cell__status { margin-left: 0; }
+  .mrow { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .mrow__spec { grid-column: 1; grid-row: auto; text-align: left; }
+  .nav__cta { display: none; }
+  .netcard { bottom: 4%; }
+}
+@media (max-width: 420px) {
+  .seg__button { padding: 8px 9px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M10 21v-4h4v4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></symbol>
+    <symbol id="i-form" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></symbol>
+    <symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M12 19V5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 21a9 9 0 0 0 0-18z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-backup" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main" data-i18n="skip">Перейти к содержанию</a>
+<div class="progress" data-progress aria-hidden="true"></div>
+
+<header class="nav" data-nav>
+  <div class="container">
+    <div class="nav__inner">
+      <a class="nav__brand" href="#top" aria-label="ОНК 2.0, в начало страницы" data-i18n-aria="a.brand">
+        <span class="nav__mark" aria-hidden="true" data-i18n="brand.mark">ОНК</span>
+        <span data-i18n="brand.name">ОНК 2.0</span>
+      </a>
+      <nav class="nav__links" aria-label="Разделы" data-i18n-aria="a.sections">
+        <a class="nav__link" href="#private" data-nav-link data-i18n="nav.private">Защита данных</a>
+        <a class="nav__link" href="#how" data-nav-link data-i18n="nav.how">Как это работает</a>
+        <a class="nav__link" href="#features" data-nav-link data-i18n="nav.features">Возможности</a>
+        <a class="nav__link" href="#check" data-nav-link data-i18n="nav.check">Проверка</a>
+        <a class="nav__link" href="#install" data-nav-link data-i18n="nav.install">Установка</a>
+        <a class="nav__link" href="#faq" data-nav-link data-i18n="nav.faq">Вопросы</a>
+      </nav>
+      <div class="nav__tools">
+        <div class="seg" role="group" aria-label="Язык" data-seg data-lang-group hidden>
+          <span class="seg__thumb" data-seg-thumb aria-hidden="true"></span>
+          <button class="seg__button seg__button--small seg__button--on" type="button" data-seg-item data-lang="ru" aria-pressed="true" lang="ru">RU</button>
+          <button class="seg__button seg__button--small" type="button" data-seg-item data-lang="en" aria-pressed="false" lang="en">EN</button>
+        </div>
+        <button class="icon-button" type="button" data-theme-button aria-label="Тема: как в системе" title="Тема: как в системе" hidden>
+          <svg class="ic icon-button__icon" data-theme-icon="auto"><use href="#i-auto"/></svg>
+          <svg class="ic icon-button__icon" data-theme-icon="light" hidden><use href="#i-sun"/></svg>
+          <svg class="ic icon-button__icon" data-theme-icon="dark" hidden><use href="#i-moon"/></svg>
+        </button>
+        <div class="nav__cta"><a class="button button--small" href="guide/index.html" data-i18n="nav.guide">Инструкция</a></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ───────────── первый экран ───────────── -->
+  <section class="hero" id="top">
+    <div class="container">
+      <p class="hero__eyebrow"><span class="hero__dot" aria-hidden="true"></span><span data-i18n="hero.eyebrow">Мониторинг СИЗО без интернета</span></p>
+      <h1 class="hero__title">
+        <span class="reveal" data-reveal style="--d:.05s;display:block"><span class="hero__line" data-i18n="hero.l1">Проверка без связи.</span></span>
+        <span class="reveal" data-reveal style="--d:.2s;display:block"><span class="hero__line hero__line--soft" data-i18n="hero.l2">Предписание без облака.</span></span>
+      </h1>
+      <div class="reveal" data-reveal style="--d:.35s">
+        <p class="hero__lead" data-i18n="hero.lead">Члены общественной наблюдательной комиссии заполняют опросники на телефоне прямо в учреждении, с выключенной сетью. После проверки данные уходят по Wi‑Fi на сервер комиссии, а локальная модель ИИ готовит выводы и проект предписания со ссылками на нормы.</p>
+        <div class="hero__actions">
+          <a class="button" href="guide/index.html"><svg class="ic button__icon"><use href="#i-book"/></svg><span data-i18n="cta.guide">Открыть инструкцию</span></a>
+          <a class="button button--ghost" href="#install" data-i18n="hero.how">Как установить</a>
+        </div>
+        <p class="hero__meta" data-i18n="hero.meta">v0.5.0 · Android, iPhone, iPad · сервер на Windows, macOS, Linux</p>
+        <ul class="hero__chips">
+          <li class="hero__chip hero__chip--first" data-i18n="chip.1">Работает без связи</li>
+          <li class="hero__chip" data-i18n="chip.2">Опросники по 10 категориям помещений</li>
+          <li class="hero__chip" data-i18n="chip.3">Локальный ИИ</li>
+          <li class="hero__chip" data-i18n="chip.4">Предписания в DOCX и PDF</li>
+          <li class="hero__chip" data-i18n="chip.5">Контроль исполнения</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── окно админки ───────────── -->
+  <section class="showcase" aria-label="Демонстрация админки" data-i18n-aria="a.demo">
+    <div class="container">
+      <div class="reveal" data-reveal style="--d:.45s">
+        <div class="showcase__stage">
+          <div class="win" data-win>
+            <div class="win__bar" aria-hidden="true"><i class="win__dot"></i><i class="win__dot"></i><i class="win__dot"></i><span class="win__title" data-i18n="win.title">ОНК 2.0, админка</span></div>
+            <div class="win__body">
+              <aside class="win__side" aria-hidden="true">
+                <div class="win__brand"><span class="win__brand-mark" data-i18n="brand.mark">ОНК</span><span data-i18n="win.brand">Админка</span></div>
+                <div class="win__item win__item--on"><svg class="ic win__item-icon"><use href="#i-list"/></svg><span data-i18n="win.visits">Посещения</span></div>
+                <div class="win__item"><svg class="ic win__item-icon"><use href="#i-building"/></svg><span data-i18n="win.facilities">Учреждения</span></div>
+                <div class="win__item"><svg class="ic win__item-icon"><use href="#i-chart"/></svg><span data-i18n="app.analytics">Аналитика</span></div>
+                <div class="win__item"><svg class="ic win__item-icon"><use href="#i-chat"/></svg><span data-i18n="app.chat">Чат с данными</span></div>
+                <div class="win__label" data-i18n="win.label">ИИ и настройки</div>
+                <div class="win__item"><svg class="ic win__item-icon"><use href="#i-book"/></svg><span data-i18n="app.kb">База знаний</span></div>
+                <div class="win__item"><svg class="ic win__item-icon"><use href="#i-cpu"/></svg><span data-i18n="app.models">Модели ИИ</span></div>
+                <div class="win__item"><svg class="ic win__item-icon"><use href="#i-form"/></svg><span data-i18n="win.templates">Шаблоны опросников</span></div>
+                <div class="win__item"><svg class="ic win__item-icon"><use href="#i-phone"/></svg><span data-i18n="win.devices">Устройства</span></div>
+                <div class="win__foot"><b class="win__foot-dot"></b><span data-i18n="win.foot">Локально · qwen2.5:7b</span></div>
+              </aside>
+              <div class="win__main">
+                <div class="win__head">
+                  <strong class="win__head-title" data-i18n="win.head">Посещение 08.08.2026, СИЗО №68</strong>
+                  <span class="win__chip"><svg class="ic win__chip-icon"><use href="#i-db"/></svg><span data-i18n="win.chip">Демо-данные</span></span>
+                </div>
+                <div class="win__chat" aria-live="polite"><div class="win__chat-inner" data-chat></div></div>
+                <div class="win__composer">
+                  <div class="win__suggestions" role="group" aria-label="Примеры запросов" data-i18n-aria="a.examples" data-suggestions></div>
+                  <div class="win__input" aria-hidden="true">
+                    <span class="win__typed" data-typed></span>
+                    <span class="win__send" data-send><svg class="ic win__send-icon"><use href="#i-up"/></svg></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="netcard" data-netcard aria-hidden="true">
+            <p class="netcard__title"><svg class="ic netcard__icon"><use href="#i-wifioff"/></svg><span data-i18n="net.title">Интернет не нужен. Черновик готов.</span></p>
+            <div class="netcard__row netcard__row--first"><span data-i18n="net.where">Где работает модель</span><b class="netcard__value" data-i18n="net.where.v">компьютер комиссии</b></div>
+            <div class="netcard__row"><span data-i18n="net.model">Модель</span><b class="netcard__value">qwen2.5:7b</b></div>
+            <div class="netcard__row"><span data-i18n="net.pii">ФИО и ИИН в запросе</span><b class="netcard__value" data-i18n="net.pii.v">заменены метками</b></div>
+            <div class="netcard__row"><span data-i18n="net.decision">Решение</span><b class="netcard__value" data-i18n="net.decision.v">за администратором</b></div>
+          </div>
+        </div>
+        <p class="showcase__hint" data-i18n="show.hint">Окно живое: выберите запрос под полем ввода. Данные взяты из примеров в репозитории.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── защита данных ───────────── -->
+  <section class="section" id="private">
+    <div class="container">
+      <div class="reveal" data-reveal>
+        <div class="section__head">
+          <p class="section__kicker" data-i18n="priv.kicker">Защита данных</p>
+          <h2 class="section__title"><span class="section__title-line" data-i18n="priv.t1">Связь в учреждении не нужна.</span><span class="section__title-line" data-i18n="priv.t2">Облако тоже.</span></h2>
+          <p class="section__lead" data-i18n="priv.lead">Телефон, сервер и модель ИИ работают внутри сети комиссии. Личный приём зашифрован, а модель видит посещение без ФИО и ИИН.</p>
+        </div>
+      </div>
+      <div class="bento">
+        <div class="bento__cell bento__cell--w4 reveal" data-reveal>
+          <article class="tile" data-tile>
+            <p class="tile__tag" data-i18n="tile1.tag">ЗАКРЫТЫЙ КОНТУР</p>
+            <h3 class="tile__title" data-i18n="tile1.title">Данные ходят внутри сети комиссии.</h3>
+            <p class="tile__text" data-i18n="tile1.text">Телефон отдаёт часть посещения серверу по Wi‑Fi, сервер передаёт проблемы модели на том же компьютере. Сертификат сервера закрепляется на телефоне после сверки кода.</p>
+            <div class="tile__viz">
+              <div class="flow" aria-hidden="true">
+                <div class="flow__line"></div>
+                <div class="flow__packet"></div>
+                <div class="flow__node"><span class="flow__icon"><svg class="ic"><use href="#i-phone"/></svg></span><span data-i18n="node.phone">Телефон</span></div>
+                <div class="flow__node"><span class="flow__icon"><svg class="ic"><use href="#i-server"/></svg></span><span data-i18n="node.server">Сервер комиссии</span></div>
+                <div class="flow__node"><span class="flow__icon flow__icon--hot"><svg class="ic"><use href="#i-cpu"/></svg></span><span data-i18n="node.model">Модель ИИ</span></div>
+              </div>
+              <div class="wall"><span class="wall__label"><svg class="ic wall__icon"><use href="#i-wifioff"/></svg><span data-i18n="wall.label">Внешние API у модели</span></span><b class="wall__value" data-i18n="wall.value">нет</b></div>
+            </div>
+          </article>
+        </div>
+        <div class="bento__cell bento__cell--w2 reveal" data-reveal style="--d:.08s">
+          <article class="tile" data-tile>
+            <p class="tile__tag" data-i18n="tile2.tag">РЕЖИМ ПРОВЕРКИ</p>
+            <h3 class="tile__title" data-i18n="tile2.title">Сеть выключена, пока идёт проверка.</h3>
+            <p class="tile__text" data-i18n="tile2.text">В режиме проверки приложение отключает сеть, синхронизация ждёт выхода из учреждения.</p>
+            <div class="tile__viz">
+              <div class="switches" data-mode-switches>
+                <div class="switches__row switches__row--first"><span data-i18n="sw.forms">Опросники</span><span class="toggle toggle--on"></span></div>
+                <div class="switches__row"><span data-i18n="sw.crypto">Шифрование</span><span class="toggle toggle--on"></span></div>
+                <div class="switches__row"><span data-i18n="sw.net">Сеть</span><span class="toggle" data-flip></span></div>
+                <div class="switches__row"><span data-i18n="sw.sync">Синхронизация</span><span class="toggle" data-flip></span></div>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div class="bento__cell bento__cell--w3 reveal" data-reveal>
+          <article class="tile" data-tile>
+            <p class="tile__tag" data-i18n="tile3.tag">ЛИЧНЫЕ ДАННЫЕ</p>
+            <h3 class="tile__title" data-i18n="tile3.title">Модель не узнает, кто обратился.</h3>
+            <p class="tile__text" data-i18n="tile3.text">Перед запросом сервер заменяет в примечаниях ФИО, ИИН, годы рождения и телефоны метками. Личный приём модели не передаётся.</p>
+            <div class="tile__viz glines" data-redact>
+              <div class="gline"><code class="gline__code" data-redact-code>Петров А. С.</code><span class="badge gline__badge" data-redact-badge>В примечании</span></div>
+              <div class="gline"><code class="gline__code" data-redact-code>ИИН 123456789012</code><span class="badge gline__badge" data-redact-badge>В примечании</span></div>
+            </div>
+          </article>
+        </div>
+        <div class="bento__cell bento__cell--w3 reveal" data-reveal style="--d:.08s">
+          <article class="tile" data-tile>
+            <p class="tile__tag" data-i18n="tile4.tag">ПРОВЕРКА ОСНОВАНИЙ</p>
+            <h3 class="tile__title" data-i18n="tile4.title">Цитата сверяется с текстом нормы.</h3>
+            <p class="tile__text" data-i18n="tile4.text">Основание без дословного совпадения помечается, и такая находка не попадёт в предписание без правки человеком.</p>
+            <div class="tile__viz glines" data-guard>
+              <div class="gline" data-guard-line="bad"><code class="gline__code" data-guard-code>«не менее 4 м² на человека»</code><span class="badge gline__badge" data-guard-badge>Проверка</span></div>
+              <div class="gline" data-guard-line="ok"><code class="gline__code" data-guard-code>«не менее 2,5 м² на человека»</code><span class="badge gline__badge" data-guard-badge>Проверка</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── цифры ───────────── -->
+  <section class="section section--flush" aria-label="Коротко в цифрах" data-i18n-aria="a.numbers">
+    <div class="container">
+      <div class="stats">
+        <div class="stats__cell reveal" data-reveal><div class="stat"><div class="stat__value"><span data-count="10">10</span></div><p class="stat__text" data-i18n="stat.1">категорий помещений с опросниками: жилые камеры, пищеблок, медчасть, прогулочные дворы и другие</p></div></div>
+        <div class="stats__cell reveal" data-reveal style="--d:.06s"><div class="stat"><div class="stat__value"><span data-count="4">4</span></div><p class="stat__text" data-i18n="stat.2">вида личных данных заменяются метками до запроса к модели: ФИО, ИИН, год рождения, телефон</p></div></div>
+        <div class="stats__cell reveal" data-reveal style="--d:.12s"><div class="stat"><div class="stat__value"><span data-count="5">5</span></div><p class="stat__text" data-i18n="stat.3">систем: приложение для Android и iOS, сервер на Windows, macOS и Linux</p></div></div>
+        <div class="stats__cell reveal" data-reveal style="--d:.18s"><div class="stat"><div class="stat__value"><span data-count="1">1</span><small class="stat__unit" data-i18n="stat.4u">файл</small></div><p class="stat__text" data-i18n="stat.4">ставит сервер на Windows или macOS: Docker, базу, админку и модель ИИ</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── как это работает ───────────── -->
+  <section class="section section--near" id="how">
+    <div class="container">
+      <div class="reveal" data-reveal>
+        <div class="section__head">
+          <p class="section__kicker" data-i18n="how.kicker">Как это работает</p>
+          <h2 class="section__title"><span class="section__title-line" data-i18n="how.t1">От обхода камер</span><span class="section__title-line" data-i18n="how.t2">до контроля исполнения.</span></h2>
+          <p class="section__lead" data-i18n="how.lead">Пять шагов одного посещения. Неисполненные пункты предписания сами уходят на повторную проверку в следующее.</p>
+        </div>
+      </div>
+      <div class="pipe" data-pipe>
+        <div class="pipe__track" aria-hidden="true"><i class="pipe__fill" data-pipe-fill></i></div>
+        <div class="pipe__step"><div class="pipe__num" data-pipe-num><svg class="ic"><use href="#i-calendar"/></svg></div><div><h3 class="pipe__name" data-i18n="how.1">План</h3><p class="pipe__text" data-i18n="how.1p">Администратор назначает учреждение, дату и состав комиссии. Телефон забирает пакет посещения.</p></div></div>
+        <div class="pipe__step"><div class="pipe__num" data-pipe-num><svg class="ic"><use href="#i-wifioff"/></svg></div><div><h3 class="pipe__name" data-i18n="how.2">Проверка</h3><p class="pipe__text" data-i18n="how.2p">Сеть выключена. Опросник считает нормы и сам превращает ответы в проблемы.</p></div></div>
+        <div class="pipe__step"><div class="pipe__num" data-pipe-num><svg class="ic"><use href="#i-sync"/></svg></div><div><h3 class="pipe__name" data-i18n="how.3">Синхронизация</h3><p class="pipe__text" data-i18n="how.3p">Части нескольких проверяющих приходят по Wi‑Fi и сводятся в одно посещение.</p></div></div>
+        <div class="pipe__step"><div class="pipe__num" data-pipe-num><svg class="ic"><use href="#i-cpu"/></svg></div><div><h3 class="pipe__name" data-i18n="how.4">Анализ ИИ</h3><p class="pipe__text" data-i18n="how.4p">Модель в фоне группирует проблемы, находит нормы в базе знаний и предлагает выводы.</p></div></div>
+        <div class="pipe__step"><div class="pipe__num" data-pipe-num><svg class="ic"><use href="#i-file"/></svg></div><div><h3 class="pipe__name" data-i18n="how.5">Предписание</h3><p class="pipe__text" data-i18n="how.5p">Администратор принимает выводы. Проект предписания выгружается в DOCX, PDF или на печать.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── возможности ───────────── -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="reveal" data-reveal>
+        <div class="section__head">
+          <p class="section__kicker" data-i18n="feat.kicker">Возможности</p>
+          <h2 class="section__title"><span class="section__title-line" data-i18n="feat.title">Всё для посещения и того, что после.</span></h2>
+        </div>
+      </div>
+      <div class="features">
+        <div class="features__cell reveal" data-reveal><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-phone"/></svg><h3 class="fcard__title" data-i18n="f.1">Приложение проверяющего</h3><p class="fcard__text" data-i18n="f.1p">Android, iPhone и iPad, телефоны и планшеты. Работает без сети.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.04s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-lock"/></svg><h3 class="fcard__title" data-i18n="f.2">Личный приём</h3><p class="fcard__text" data-i18n="f.2p">Обращения и приём в каждом помещении. Черновик переживает блокировку экрана.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.08s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-alert"/></svg><h3 class="fcard__title" data-i18n="f.3">Срочные случаи</h3><p class="fcard__text" data-i18n="f.3p">Срочная помощь и запросы документов прямо из опросника.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.12s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-users"/></svg><h3 class="fcard__title" data-i18n="f.4">Несколько проверяющих</h3><p class="fcard__text" data-i18n="f.4p">У каждого своё устройство, сервер сводит части и показывает совпадения.</p></div></div>
+        <div class="features__cell reveal" data-reveal><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-form"/></svg><h3 class="fcard__title" data-i18n="f.5">Конструктор опросников</h3><p class="fcard__text" data-i18n="f.5p">Вопросы, условия показа и нормативы в формах, с живым предпросмотром.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.04s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-file"/></svg><h3 class="fcard__title" data-i18n="f.6">Выводы и предписания</h3><p class="fcard__text" data-i18n="f.6p">Проект готовит ИИ, утверждает человек. DOCX, PDF и печать.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.08s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-history"/></svg><h3 class="fcard__title" data-i18n="f.7">Реестр нарушений</h3><p class="fcard__text" data-i18n="f.7p">История каждого нарушения по посещениям, журнал отметок исполнения.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.12s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-chart"/></svg><h3 class="fcard__title" data-i18n="app.analytics">Аналитика</h3><p class="fcard__text" data-i18n="f.8p">По учреждениям и посещениям, с запиской ИИ и выгрузкой в CSV.</p></div></div>
+        <div class="features__cell reveal" data-reveal><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-chat"/></svg><h3 class="fcard__title" data-i18n="app.chat">Чат с данными</h3><p class="fcard__text" data-i18n="f.9p">Вопросы о посещениях обычными словами, с историей разговоров.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.04s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-book"/></svg><h3 class="fcard__title" data-i18n="app.kb">База знаний</h3><p class="fcard__text" data-i18n="f.10p">Законы, правила и методика комиссии. Нормы ищутся по смыслу и по словам.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.08s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-cpu"/></svg><h3 class="fcard__title" data-i18n="app.models">Модели ИИ</h3><p class="fcard__text" data-i18n="f.11p">Оценка, подойдёт ли модель компьютеру, установка из Ollama и Hugging Face.</p></div></div>
+        <div class="features__cell reveal" data-reveal style="--d:.12s"><div class="fcard" data-tile><svg class="ic fcard__icon"><use href="#i-backup"/></svg><h3 class="fcard__title" data-i18n="f.12">Резервные копии</h3><p class="fcard__text" data-i18n="f.12p">Копия базы из меню админки или командой <code>./onk.sh backup</code>.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── проверка камеры ───────────── -->
+  <section class="section" id="check">
+    <div class="container">
+      <div class="reveal" data-reveal>
+        <div class="section__head">
+          <p class="section__kicker" data-i18n="check.kicker">Проверка</p>
+          <h2 class="section__title"><span class="section__title-line" data-i18n="check.t1">Опросник считает нормы.</span><span class="section__title-line" data-i18n="check.t2">Проблема пишется сама.</span></h2>
+          <p class="section__lead" data-i18n="check.lead">Проверяющий вводит число людей и площадь камеры, а приложение сравнивает результат с нормой модуля и формулирует проблему со ссылкой на закон. Меняйте значения и смотрите, что попадёт в посещение.</p>
+        </div>
+      </div>
+      <div class="reveal" data-reveal>
+        <div class="picker" data-check>
+          <div class="picker__controls">
+            <div class="control">
+              <div class="control__label"><span data-i18n="check.type">Тип помещения</span></div>
+              <div class="seg seg--wide" data-seg>
+                <span class="seg__thumb" data-seg-thumb aria-hidden="true"></span>
+                <span class="seg__button seg__button--wide seg__button--on" data-seg-item data-i18n="check.residential">Жилая камера</span>
+              </div>
+            </div>
+            <div class="control">
+              <label class="control__label" for="check-people"><span data-i18n="check.people">Лиц в камере</span><output class="control__value" for="check-people" data-out="people">8</output></label>
+              <input class="control__range" type="range" id="check-people" min="1" max="20" step="1" value="8">
+              <div class="control__ticks" aria-hidden="true"><span>1</span><span>20</span></div>
+            </div>
+            <div class="control">
+              <label class="control__label" for="check-area"><span data-i18n="check.area">Площадь камеры</span><output class="control__value" for="check-area" data-out="area">16,4 м²</output></label>
+              <input class="control__range" type="range" id="check-area" min="5" max="40" step="0.1" value="16.4">
+              <div class="control__ticks" aria-hidden="true"><span>5</span><span data-i18n="check.tick">40 м²</span></div>
+            </div>
+            <p class="control__note" data-i18n="check.note">Норма 2,5 м² на человека задана в шаблоне модуля жилой камеры и меняется в конструкторе админки. Стартовые значения взяты из примера находки в репозитории.</p>
+          </div>
+          <div class="picker__right">
+            <div class="cell">
+              <div class="cell__art" aria-hidden="true">
+                <svg class="cell__svg" viewBox="0 0 140 140">
+                  <rect class="cell__room" data-room x="14" y="14" width="112" height="112" rx="10"/>
+                  <g data-seats></g>
+                </svg>
+                <div class="cell__cap"><b class="cell__cap-name" data-i18n="check.cell">Камера №7</b><span data-out="cap">8 человек, 16,4 м²</span></div>
+              </div>
+              <div class="cell__info">
+                <div class="cell__top">
+                  <span class="cell__k" data-i18n="check.per">На человека</span>
+                  <strong class="cell__value" data-out="per">2,05 м²</strong>
+                  <span class="cell__status cell__status--bad" data-out="status"><span class="cell__status-dot"></span><span data-out="status-text">Ниже нормы</span></span>
+                </div>
+                <div class="membar">
+                  <div class="membar__head"><span data-i18n="check.bar">Площадь на человека</span><span class="membar__v" data-out="per-short">2,05 из 2,5 м²</span></div>
+                  <div class="membar__track" aria-hidden="true">
+                    <i class="membar__fill membar__fill--bad" data-out="fill" style="width:calc(41% - 10px)"></i>
+                    <span class="membar__mark"><span class="membar__mark-label" data-i18n="check.norm">норма 2,5</span></span>
+                    <span class="membar__scale membar__scale--start">0</span>
+                    <span class="membar__scale membar__scale--end" data-i18n="check.scale">5 м²</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mlist" aria-live="polite">
+              <div class="mrow mrow--rec" data-row="issue">
+                <h3 class="mrow__title"><span data-i18n="check.issue">Проблема в посещении</span> <span class="badge badge--bad" data-out="issue-badge">Создана</span></h3>
+                <p class="mrow__text" data-out="issue-text">Площадь камеры составляет 2,05 м² на человека, ниже нормы 2,5 м²</p>
+                <div class="mrow__spec" data-i18n="check.spec1">камера №7<br>визуальный осмотр</div>
+              </div>
+              <div class="mrow" data-row="basis">
+                <h3 class="mrow__title" data-i18n="check.basis">Правовое основание</h3>
+                <p class="mrow__text" data-i18n="check.basis.p">Закон № 353-I, ст. 22 п. 2: не менее 2,5 м² на человека.</p>
+                <div class="mrow__spec" data-i18n="check.spec2">из шаблона<br>вопроса</div>
+              </div>
+              <div class="mrow" data-row="next">
+                <h3 class="mrow__title" data-i18n="check.next">Что дальше</h3>
+                <p class="mrow__text" data-out="next-text">После синхронизации проблема уйдёт в анализ ИИ, а затем в проект предписания.</p>
+                <div class="mrow__spec" data-i18n="check.spec3">сервер<br>комиссии</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── установка ───────────── -->
+  <section class="section" id="install">
+    <div class="container">
+      <div class="reveal" data-reveal>
+        <div class="section__head">
+          <p class="section__kicker" data-i18n="inst.kicker">Установка</p>
+          <h2 class="section__title"><span class="section__title-line" data-i18n="inst.title">Один компьютер и один телефон.</span></h2>
+          <p class="section__lead" data-i18n="inst.lead">Сервер ставится на компьютер в сети комиссии, телефоны подключаются к нему по Wi‑Fi.</p>
+        </div>
+      </div>
+      <div class="install__tabs">
+        <div class="seg" role="tablist" aria-label="Платформа" data-i18n-aria="a.platform" data-tabs data-seg>
+          <span class="seg__thumb" data-seg-thumb aria-hidden="true"></span>
+          <button class="seg__button seg__button--on" type="button" role="tab" id="tab-win" aria-controls="pane-win" aria-selected="true" data-seg-item>Windows</button>
+          <button class="seg__button" type="button" role="tab" id="tab-mac" aria-controls="pane-mac" aria-selected="false" tabindex="-1" data-seg-item>macOS</button>
+          <button class="seg__button" type="button" role="tab" id="tab-linux" aria-controls="pane-linux" aria-selected="false" tabindex="-1" data-seg-item>Linux</button>
+          <button class="seg__button" type="button" role="tab" id="tab-mobile" aria-controls="pane-mobile" aria-selected="false" tabindex="-1" data-seg-item data-i18n="inst.phones">Телефоны</button>
+        </div>
+      </div>
+      <div class="install__panes">
+        <div class="install__pane" role="tabpanel" id="pane-win" aria-labelledby="tab-win" tabindex="0">
+          <div class="istep"><span class="istep__n">1</span><h3 class="istep__title" data-i18n="inst.dl">Скачайте исходный код</h3><p class="istep__text" data-i18n="inst.dl.p">Архив zip со страницы релиза, распакуйте в любую папку.</p></div>
+          <div class="istep"><span class="istep__n">2</span><h3 class="istep__title" data-i18n="inst.run">Запустите установщик</h3><p class="istep__text" data-i18n="inst.win.p">Двойной щелчок по <code class="istep__code">install-windows.cmd</code>. Он поставит WSL 2, Docker Desktop и Git, проверив подписи.</p></div>
+          <div class="istep"><span class="istep__n">3</span><h3 class="istep__title" data-i18n="inst.login">Войдите в админку</h3><p class="istep__text" data-i18n="inst.win.l">Она откроется сама. Пароль на экране и в буфере обмена, модель ИИ ставится следом.</p></div>
+        </div>
+        <div class="install__pane" role="tabpanel" id="pane-mac" aria-labelledby="tab-mac" tabindex="0">
+          <div class="istep"><span class="istep__n">1</span><h3 class="istep__title" data-i18n="inst.dl">Скачайте исходный код</h3><p class="istep__text" data-i18n="inst.dl.p">Архив zip со страницы релиза, распакуйте в любую папку.</p></div>
+          <div class="istep"><span class="istep__n">2</span><h3 class="istep__title" data-i18n="inst.run">Запустите установщик</h3><p class="istep__text" data-i18n="inst.mac.p">Двойной щелчок по <code class="istep__code">install-macos.command</code>. Без Docker или OrbStack поставит Docker Desktop.</p></div>
+          <div class="istep"><span class="istep__n">3</span><h3 class="istep__title" data-i18n="inst.login">Войдите в админку</h3><p class="istep__text" data-i18n="inst.mac.l">Модель ИИ по умолчанию работает в macOS, на видеоядре Mac.</p></div>
+        </div>
+        <div class="install__pane" role="tabpanel" id="pane-linux" aria-labelledby="tab-linux" tabindex="0">
+          <div class="code" data-copy-block><span class="code__comment" data-i18n="inst.code"># Нужен Docker с Compose v2
+# Покажет адрес и код сервера</span>
+cd onk
+./onk.sh start<button class="copy" type="button" aria-label="Скопировать команды" data-copy><svg class="ic copy__icon" data-copy-icon="copy"><use href="#i-copy"/></svg><svg class="ic copy__icon copy__icon--ok" data-copy-icon="ok" hidden><use href="#i-check"/></svg></button></div>
+        </div>
+        <div class="install__pane" role="tabpanel" id="pane-mobile" aria-labelledby="tab-mobile" tabindex="0">
+          <div class="istep"><span class="istep__n">1</span><h3 class="istep__title">Android</h3><p class="istep__text" data-i18n="inst.and.p">Установите <code class="istep__code">onk-0.5.0.apk</code>. Обновления подписаны тем же ключом и ставятся поверх.</p></div>
+          <div class="istep"><span class="istep__n">2</span><h3 class="istep__title" data-i18n="inst.ios">iPhone и iPad</h3><p class="istep__text" data-i18n="inst.ios.p">Организация собирает приложение и раздаёт через свой аккаунт Apple Developer.</p></div>
+          <div class="istep"><span class="istep__n">3</span><h3 class="istep__title" data-i18n="inst.first">Первое подключение</h3><p class="istep__text" data-i18n="inst.first.p">Введите адрес сервера и сверьте код с кодом в админке, в разделе «Устройства».</p></div>
+        </div>
+      </div>
+      <p class="install__req" data-i18n="inst.req">Админка открывается по адресу <code>http://&lt;адрес компьютера&gt;:8088</code>. Каждый шаг подробно описан в <a href="guide/index.html">простой инструкции</a>.</p>
+    </div>
+  </section>
+
+  <!-- ───────────── вопросы ───────────── -->
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="reveal" data-reveal>
+        <div class="section__head">
+          <p class="section__kicker" data-i18n="faq.kicker">Вопросы</p>
+          <h2 class="section__title"><span class="section__title-line" data-i18n="faq.title">Вопросы и ответы</span></h2>
+        </div>
+      </div>
+      <div class="faq" data-faq>
+        <details class="faq__item"><summary class="faq__summary"><span data-i18n="q.1">Что если в учреждении нет связи?</span><span class="faq__pm" data-faq-pm aria-hidden="true"></span></summary><p class="faq__answer" data-i18n="a.1">Так и задумано. Во время проверки связь не нужна и запрещена: режим проверки отключает сеть и синхронизацию. Данные передаются после выхода, в той же сети Wi‑Fi, что и сервер комиссии.</p></details>
+        <details class="faq__item"><summary class="faq__summary"><span data-i18n="q.2">Кто увидит записи личного приёма?</span><span class="faq__pm" data-faq-pm aria-hidden="true"></span></summary><p class="faq__answer" data-i18n="a.2">На устройстве записи лежат в зашифрованном хранилище, на сервере зашифрованы ключом комиссии. Модель ИИ их не получает, а помещение, где человек обратился, сервер не хранит.</p></details>
+        <details class="faq__item"><summary class="faq__summary"><span data-i18n="q.3">Двое проверяющих осмотрели одну камеру. Что будет?</span><span class="faq__pm" data-faq-pm aria-hidden="true"></span></summary><p class="faq__answer" data-i18n="a.3">У каждого своё устройство и своя часть посещения. Сервер сводит части в одно посещение и показывает совпадения, а администратор решает, какой ответ оставить.</p></details>
+        <details class="faq__item"><summary class="faq__summary"><span data-i18n="q.4">Можно поменять вопросы без новой версии приложения?</span><span class="faq__pm" data-faq-pm aria-hidden="true"></span></summary><p class="faq__answer" data-i18n="a.4">Да. Опросники хранятся как шаблоны и правятся в конструкторе админки. Устройства получают новую версию при следующей синхронизации, а прежние версии приложения считают так же, как сервер.</p></details>
+        <details class="faq__item"><summary class="faq__summary"><span data-i18n="q.5">Какой компьютер нужен для ИИ?</span><span class="faq__pm" data-faq-pm aria-hidden="true"></span></summary><p class="faq__answer" data-i18n="a.5">Раздел «Модели ИИ» оценивает, подойдёт ли модель этому компьютеру, и советует, какую поставить. На Windows и macOS модель по умолчанию работает в ОС, чтобы ей досталась видеокарта. Для крупных моделей можно подключить отдельный GPU-сервер.</p></details>
+        <details class="faq__item"><summary class="faq__summary"><span data-i18n="q.6">Что если ИИ ошибётся?</span><span class="faq__pm" data-faq-pm aria-hidden="true"></span></summary><p class="faq__answer" data-i18n="a.6">ИИ только предлагает. Основания без подтверждённой цитаты помечаются, и такая находка не попадёт в предписание без правки. Каждое предложение администратор принимает, исправляет или отклоняет.</p></details>
+        <details class="faq__item"><summary class="faq__summary"><span data-i18n="q.7">Есть ли приложение для iPhone?</span><span class="faq__pm" data-faq-pm aria-hidden="true"></span></summary><p class="faq__answer" data-i18n="a.7">Приложение работает на iPhone и iPad с iOS 15 и новее. В магазинах его нет: организация собирает его из исходного кода и раздаёт через свой аккаунт Apple Developer, в TestFlight, App Store или Apple Business Manager.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── что нового ───────────── -->
+  <section class="section section--near" id="changelog">
+    <div class="container">
+      <div class="reveal" data-reveal>
+        <div class="section__head">
+          <p class="section__kicker" data-i18n="log.kicker">Изменения</p>
+          <h2 class="section__title"><span class="section__title-line" data-i18n="log.title">Что нового</span></h2>
+        </div>
+      </div>
+      <div class="log reveal" data-reveal>
+        <article class="rel">
+          <div class="rel__version">v0.5.0<small class="rel__date" data-i18n="log.date">22 ноября 2026</small><span class="rel__latest" data-i18n="log.latest">Последний</span></div>
+          <div>
+            <h3 class="rel__title" data-i18n="log.head">Анализ сам, контроль до исполнения</h3>
+            <ul class="rel__list">
+              <li data-i18n="log.1">Анализ ИИ запускается в фоне, когда приходят новые данные посещения; у чата появилось место в общей очереди к модели.</li>
+              <li data-i18n="log.2">Обращения, краткая фиксация проблемы и личный приём в каждом помещении, не только в камерах.</li>
+              <li data-i18n="log.3">Неисполненные пункты предписания уходят на повторную проверку, отметки исполнения ведутся журналом.</li>
+              <li data-i18n="log.4">Аналитика учреждения показывает историю каждого нарушения по посещениям.</li>
+              <li data-i18n="log.5">Посещение можно перенести или отменить, поменять состав комиссии.</li>
+              <li data-i18n="log.6">Админка оценивает модели ИИ и советует, какую поставить на этот компьютер.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── финал ───────────── -->
+  <section class="cta" data-cta>
+    <div class="container">
+      <div class="cta__mark" data-cta-mark aria-hidden="true" data-i18n="brand.mark">ОНК</div>
+      <h2 class="cta__title" data-i18n="cta.title">Проверка без связи. Предписание без облака.</h2>
+      <p class="cta__lead" data-i18n="cta.lead">Начните с простой инструкции: в ней установка, первое посещение и работа с выводами ИИ.</p>
+      <div class="cta__actions">
+        <a class="button" href="guide/index.html"><svg class="ic button__icon"><use href="#i-book"/></svg><span data-i18n="cta.guide">Открыть инструкцию</span></a>
+        <a class="button button--ghost" href="manuals/onk-admin-guide.pdf" data-i18n="cta.manual">Руководство администратора</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer__inner">
+      <span data-i18n="foot.copy">© 2026 ОНК 2.0 · мониторинг СИЗО</span>
+      <nav class="footer__links" aria-label="Документы" data-i18n-aria="a.docs">
+        <a class="footer__link" href="guide/index.html" data-i18n="foot.guide">Простая инструкция</a>
+        <a class="footer__link" href="manuals/onk-admin-guide.pdf" data-i18n="foot.admin">Руководство администратора, PDF</a>
+        <a class="footer__link" href="manuals/onk-mobile-guide.pdf" data-i18n="foot.app">Руководство по приложению, PDF</a>
+      </nav>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s, c) { return (c || document).querySelector(s); };
+  var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduce ? Math.min(ms, 60) : ms); }); }
+
+  /* ───────────── язык: русский текст берётся из разметки, английский из словаря ───────────── */
+  var EN_STATIC = {"skip": "Skip to content", "brand.name": "ONK 2.0", "brand.mark": "ONK", "nav.private": "Data protection", "nav.how": "How it works", "nav.features": "Features", "nav.check": "Inspection", "nav.install": "Install", "nav.faq": "FAQ", "nav.guide": "Guide (RU)", "hero.eyebrow": "Detention monitoring without internet", "hero.l1": "Inspections offline.", "hero.l2": "Orders without the cloud.", "hero.lead": "Members of the Public Monitoring Commission fill in questionnaires on a phone right inside the facility, with the network switched off. After the visit the data goes over Wi‑Fi to the commission’s server, and a local AI model drafts findings and an order to the facility with references to the law.", "cta.guide": "Open the guide (RU)", "hero.how": "How to install", "hero.meta": "v0.5.0 · Android, iPhone, iPad · server on Windows, macOS, Linux", "chip.1": "Works offline", "chip.2": "Questionnaires for 10 room categories", "chip.3": "Local AI", "chip.4": "Orders in DOCX and PDF", "chip.5": "Compliance follow-up", "win.title": "ONK 2.0, admin panel", "win.brand": "Admin", "win.visits": "Visits", "win.facilities": "Facilities", "app.analytics": "Analytics", "app.chat": "Data chat", "win.label": "AI and settings", "app.kb": "Knowledge base", "app.models": "AI models", "win.templates": "Questionnaire templates", "win.devices": "Devices", "win.foot": "Local · qwen2.5:7b", "win.head": "Visit of 08.08.2026, detention centre No. 68", "win.chip": "Demo data", "net.title": "No internet needed. Draft ready.", "net.where": "Where the model runs", "net.where.v": "commission computer", "net.model": "Model", "net.pii": "Names and IINs in the request", "net.pii.v": "replaced with tags", "net.decision": "Decision", "net.decision.v": "made by the administrator", "show.hint": "The window is live: pick a request under the input field. The data comes from the examples in the repository.", "priv.kicker": "Data protection", "priv.t1": "No connection needed in the facility.", "priv.t2": "No cloud either.", "priv.lead": "The phone, the server and the AI model all run inside the commission’s network. Personal interviews are encrypted, and the model sees the visit without names or IINs.", "tile1.tag": "CLOSED NETWORK", "tile1.title": "Data stays inside the commission’s network.", "tile1.text": "The phone hands its part of the visit to the server over Wi‑Fi, and the server passes issues to the model on the same computer. The phone pins the server certificate once the code is checked.", "node.phone": "Phone", "node.server": "Commission server", "node.model": "AI model", "wall.label": "External APIs for the model", "wall.value": "none", "tile2.tag": "INSPECTION MODE", "tile2.title": "Network off while the inspection runs.", "tile2.text": "In inspection mode the app turns the network off, and sync waits until you leave the facility.", "sw.forms": "Questionnaires", "sw.crypto": "Encryption", "sw.net": "Network", "sw.sync": "Sync", "tile3.tag": "PERSONAL DATA", "tile3.title": "The model won’t know who came forward.", "tile3.text": "Before the request the server replaces names, IINs, birth years and phone numbers in notes with tags. Personal interviews never reach the model.", "tile4.tag": "BASIS CHECK", "tile4.title": "Quotes are checked against the text of the law.", "tile4.text": "A basis without a word-for-word match is flagged, and that finding can’t enter an order until a person fixes it.", "stat.1": "room categories with questionnaires: residential cells, kitchen, medical unit, exercise yards and more", "stat.2": "kinds of personal data are replaced with tags before the model sees them: name, IIN, birth year, phone", "stat.3": "systems: the app for Android and iOS, the server on Windows, macOS and Linux", "stat.4u": "file", "stat.4": "installs the server on Windows or macOS: Docker, the database, the admin panel and the AI model", "how.kicker": "How it works", "how.t1": "From walking the cells", "how.t2": "to checking compliance.", "how.lead": "Five steps of one visit. Unfulfilled items of an order go back for re-inspection at the next visit on their own.", "how.1": "Plan", "how.1p": "The administrator sets the facility, the date and the commission members. The phone downloads the visit package.", "how.2": "Inspection", "how.2p": "Network off. The questionnaire checks norms and turns answers into issues on its own.", "how.3": "Sync", "how.3p": "Parts from several inspectors arrive over Wi‑Fi and are merged into one visit.", "how.4": "AI analysis", "how.4p": "In the background the model groups issues, finds norms in the knowledge base and proposes findings.", "how.5": "Order", "how.5p": "The administrator accepts findings. The draft order exports to DOCX, PDF or print.", "feat.kicker": "Features", "feat.title": "Everything for the visit and what comes after.", "f.1": "Inspector app", "f.1p": "Android, iPhone and iPad, phones and tablets. Works without a network.", "f.2": "Personal interviews", "f.2p": "Complaints and interviews in every room. Drafts survive a locked screen.", "f.3": "Urgent cases", "f.3p": "Urgent help and document requests right from the questionnaire.", "f.4": "Several inspectors", "f.4p": "Each has their own device; the server merges the parts and shows overlaps.", "f.5": "Questionnaire builder", "f.5p": "Questions, display conditions and norms in forms, with a live preview.", "f.6": "Findings and orders", "f.6p": "AI drafts, a person approves. DOCX, PDF and print.", "f.7": "Violation register", "f.7p": "The history of each violation across visits, with a compliance log.", "f.8p": "By facility and by visit, with an AI memo and CSV export.", "f.9p": "Ask about visits in plain words, with conversation history.", "f.10p": "The commission’s laws, rules and methodology. Norms are found by meaning and by keywords.", "f.11p": "Checks whether a model fits the computer and installs it from Ollama or Hugging Face.", "f.12": "Backups", "f.12p": "A database copy from the admin menu or with <code>./onk.sh backup</code>.", "check.kicker": "Inspection", "check.t1": "The questionnaire checks the norm.", "check.t2": "The issue writes itself.", "check.lead": "The inspector enters the number of people and the cell area, and the app compares the result with the module norm and words the issue with a reference to the law. Change the values and see what goes into the visit.", "check.type": "Room type", "check.residential": "Residential cell", "check.people": "People in the cell", "check.area": "Cell area", "check.tick": "40 m²", "check.note": "The norm of 2.5 m² per person is set in the residential cell module template and can be changed in the admin builder. The starting values come from the sample finding in the repository.", "check.cell": "Cell No. 7", "check.per": "Per person", "check.bar": "Area per person", "check.norm": "norm 2.5", "check.scale": "5 m²", "check.issue": "Issue in the visit", "check.spec1": "cell No. 7<br>visual inspection", "check.basis": "Legal basis", "check.basis.p": "Law No. 353-I, art. 22 p. 2: at least 2.5 m² per person.", "check.spec2": "from the question<br>template", "check.next": "What happens next", "check.spec3": "commission<br>server", "inst.kicker": "Install", "inst.title": "One computer and one phone.", "inst.lead": "The server runs on a computer in the commission’s network; phones connect to it over Wi‑Fi.", "inst.phones": "Phones", "inst.dl": "Download the source code", "inst.dl.p": "The zip archive from the release page, unpacked into any folder.", "inst.run": "Run the installer", "inst.win.p": "Double-click <code class=\"istep__code\">install-windows.cmd</code>. It installs WSL 2, Docker Desktop and Git and checks their signatures.", "inst.login": "Sign in to the admin panel", "inst.win.l": "It opens on its own. The password is on screen and in the clipboard, and the AI model installs next.", "inst.mac.p": "Double-click <code class=\"istep__code\">install-macos.command</code>. Without Docker or OrbStack it installs Docker Desktop.", "inst.mac.l": "By default the AI model runs in macOS, on the Mac’s GPU.", "inst.code": "# Needs Docker with Compose v2\n# Prints the server address and code", "inst.and.p": "Install <code class=\"istep__code\">onk-0.5.0.apk</code>. Updates are signed with the same key and install on top.", "inst.ios": "iPhone and iPad", "inst.ios.p": "The organisation builds the app and distributes it through its own Apple Developer account.", "inst.first": "First connection", "inst.first.p": "Enter the server address and check the code against the one in the admin panel, under Devices.", "inst.req": "The admin panel opens at <code>http://&lt;computer address&gt;:8088</code>. Every step is described in the <a href=\"guide/index.html\">guide</a>, which is in Russian.", "faq.kicker": "FAQ", "faq.title": "Questions and answers", "q.1": "What if there is no signal in the facility?", "a.1": "That is by design. No connection is needed or allowed during an inspection: inspection mode turns off the network and sync. Data is sent after you leave, over the same Wi‑Fi network as the commission server.", "q.2": "Who can see personal interview records?", "a.2": "On the device the records sit in encrypted storage, and on the server they are encrypted with the commission’s key. The AI model never receives them, and the server does not store the room where the person came forward.", "q.3": "Two inspectors checked the same cell. What happens?", "a.3": "Each has their own device and their own part of the visit. The server merges the parts into one visit and shows the overlaps, and the administrator decides which answer to keep.", "q.4": "Can questions change without a new app version?", "a.4": "Yes. Questionnaires are stored as templates and edited in the admin builder. Devices get the new version at the next sync, and older app versions calculate the same way as the server.", "q.5": "What computer does the AI need?", "a.5": "The AI models section checks whether a model fits this computer and suggests which one to install. On Windows and macOS the model runs in the OS by default so it can use the graphics card. Larger models can run on a separate GPU server.", "q.6": "What if the AI gets it wrong?", "a.6": "The AI only proposes. A basis without a confirmed quote is flagged, and that finding can’t enter an order without an edit. The administrator accepts, corrects or rejects every proposal.", "q.7": "Is there an iPhone app?", "a.7": "The app runs on iPhone and iPad with iOS 15 or later. It is not in public stores: the organisation builds it from source and distributes it through its own Apple Developer account, via TestFlight, the App Store or Apple Business Manager.", "log.kicker": "Changes", "log.title": "What’s new", "log.date": "22 November 2026", "log.latest": "Latest", "log.head": "Analysis on its own, follow-up until compliance", "log.1": "AI analysis starts in the background when new visit data arrives; the chat now shows its place in the shared model queue.", "log.2": "Complaints, quick issue notes and personal interviews in every room, not only in cells.", "log.3": "Unfulfilled order items go back for re-inspection, and compliance marks are kept in a log.", "log.4": "Facility analytics shows the history of each violation across visits.", "log.5": "A visit can be rescheduled or cancelled, and the commission members changed.", "log.6": "The admin panel rates AI models and suggests which one to install on this computer.", "cta.title": "Inspections offline. Orders without the cloud.", "cta.lead": "Start with the guide: installation, the first visit and working with AI findings. The guide is in Russian.", "cta.manual": "Administrator manual (RU)", "foot.copy": "© 2026 ONK 2.0 · detention monitoring", "foot.guide": "Guide (RU)", "foot.admin": "Administrator manual, PDF (RU)", "foot.app": "App manual, PDF (RU)"};
+  var EN_ARIA = {"a.brand": "ONK 2.0, back to top", "a.sections": "Sections", "a.demo": "Admin panel demo", "a.examples": "Example requests", "a.numbers": "In numbers", "a.platform": "Platform", "a.docs": "Documents"};
+  var DYN = {
+    ru: {
+      title: 'ОНК 2.0: мониторинг СИЗО без интернета',
+      description: 'ОНК 2.0: офлайн-приложение для посещений СИЗО, сервер комиссии и локальный ИИ, который готовит проекты предписаний со ссылками на нормы.',
+      langGroup: 'Язык',
+      theme: { auto: 'как в системе', light: 'светлая', dark: 'тёмная' }, themePrefix: 'Тема: ',
+      copy: 'Скопировать команды', copied: 'Скопировано',
+      redact: [['Петров А. С.', '[ФИО]'], ['ИИН 123456789012', 'ИИН [ИИН]']],
+      redactBadge: ['В примечании', 'Заменено'],
+      guard: { bad: '«не менее 4 м² на человека»', ok: '«не менее 2,5 м² на человека»', wait: 'Проверка', okBadge: 'Подтверждено', badBadge: 'Нет в норме' },
+      locale: 'ru-RU', m2: 'м²',
+      people: function (n) { var a = n % 10, b = n % 100; return n + ' ' + ((a >= 2 && a <= 4 && (b < 12 || b > 14)) ? 'человека' : 'человек'); },
+      of: ' из 2,5 м²', low: 'Ниже нормы', okStatus: 'Норма соблюдена', created: 'Создана', notCreated: 'Не создаётся',
+      issueLow: function (v) { return 'Площадь камеры составляет ' + v + ' м² на человека, ниже нормы 2,5 м²'; },
+      issueOk: function (v) { return 'На человека приходится ' + v + ' м², норма соблюдена'; },
+      nextLow: 'После синхронизации проблема уйдёт в анализ ИИ, а затем в проект предписания.',
+      nextOk: 'Проблемы нет: по этому вопросу в анализ ИИ и предписание ничего не уйдёт.',
+      scenarios: [
+        {
+          q: 'Разобрать посещение',
+          steps: ['Группирую проблемы', 'Ищу нормы в базе знаний', 'Сверяю цитаты', 'Предложение готово'],
+          body: '<div class="card"><div class="card__title"><span>Предложение ИИ, направление «Камеры»</span><span class="badge badge--accent">Черновик</span></div>' +
+            '<p class="card__heading">Площадь камеры ниже нормы на одного человека</p>' +
+            '<p class="card__text">В камере №7 при 8 содержащихся и площади 16,4 м² на одного человека приходится 2,05 м², что ниже установленного минимума 2,5 м².</p>' +
+            '<div class="card__basis"><span class="badge badge--ok">Основание подтверждено</span><span>Закон № 353-I, ст. 22 п. 2:</span><span class="card__quote">«не менее 2,5 м² на человека»</span></div></div>' +
+            '<div class="kpi"><div class="kpi__card"><span class="kpi__value kpi__value--bad">2,05 м²</span><span class="kpi__label">на человека, норма 2,5</span></div>' +
+            '<div class="kpi__card"><span class="kpi__value">30 дн.</span><span class="kpi__label">предлагаемый срок</span></div></div>',
+          note: '<span class="reply__strong">Требование:</span> обеспечить размещение в камере №7 с нормой не менее 2,5 м² на человека. В вывод попадёт, только если администратор примет предложение.'
+        },
+        {
+          q: 'Собрать проект предписания',
+          steps: ['Беру принятые выводы', 'Переношу основания', 'Считаю сроки', 'Проект готов'],
+          body: '<div class="card"><div class="card__title"><span>Проект предписания, СИЗО №68</span><span class="badge badge--accent">Черновик</span></div>' +
+            '<div class="card__row card__row--first"><span class="card__n">1</span><span>Площадь камеры №7: 2,05 м² на человека при минимуме 2,5 м².</span><span class="card__date">до 07.09.2026</span></div>' +
+            '<div class="card__row"><span class="card__n">2</span><span>Ежедневная прогулка предоставляется не каждый день, подтверждено по журналу.</span><span class="card__date">до 22.08.2026</span></div></div>' +
+            '<div class="kpi"><div class="kpi__card"><span class="kpi__value">2</span><span class="kpi__label">пункта на контроле</span></div>' +
+            '<div class="kpi__card"><span class="kpi__value">DOCX</span><span class="kpi__label">PDF и печать</span></div></div>',
+          note: 'Основания перенесены из утверждённых выводов, а не написаны заново. Неисполненные пункты уйдут на проверку в следующее посещение.'
+        },
+        {
+          q: 'Что модель увидит из примечания?',
+          steps: ['Беру примечание проверяющего', 'Заменяю личные данные', 'Убираю личный приём', 'Готово'],
+          body: '<div class="card"><div class="card__title"><span>Запрос к модели, фрагмент</span><span class="badge badge--ok">Без личных данных</span></div>' +
+            '<p class="card__text">Было: «Со слов Петрова А. С., 1989 г.р., ИИН 123456789012: спят по очереди».</p>' +
+            '<div class="card__basis"><span class="card__quote">Со слов [ФИО], [год рождения], ИИН [ИИН]: спят по очереди</span></div></div>' +
+            '<div class="kpi"><div class="kpi__card"><span class="kpi__value">3</span><span class="kpi__label">замены в тексте</span></div>' +
+            '<div class="kpi__card"><span class="kpi__value">0</span><span class="kpi__label">записей личного приёма</span></div></div>',
+          note: 'Имя и номер в примере вымышленные. Срабатывания очистки пишутся в журнал задачи без исходного текста.'
+        }
+      ]
+    },
+    en: {
+      title: 'ONK 2.0: detention monitoring without internet',
+      description: 'ONK 2.0: an offline app for visits to pre-trial detention centres, a commission server and a local AI that drafts orders with references to the law.',
+      langGroup: 'Language',
+      theme: { auto: 'system', light: 'light', dark: 'dark' }, themePrefix: 'Theme: ',
+      copy: 'Copy commands', copied: 'Copied',
+      redact: [['Petrov A. S.', '[NAME]'], ['IIN 123456789012', 'IIN [IIN]']],
+      redactBadge: ['In the note', 'Replaced'],
+      guard: { bad: '“at least 4 m² per person”', ok: '“at least 2.5 m² per person”', wait: 'Checking', okBadge: 'Confirmed', badBadge: 'Not in the law' },
+      locale: 'en-GB', m2: 'm²',
+      people: function (n) { return n + (n === 1 ? ' person' : ' people'); },
+      of: ' of 2.5 m²', low: 'Below the norm', okStatus: 'Norm met', created: 'Created', notCreated: 'Not created',
+      issueLow: function (v) { return 'Cell area is ' + v + ' m² per person, below the norm of 2.5 m²'; },
+      issueOk: function (v) { return 'Each person has ' + v + ' m², the norm is met'; },
+      nextLow: 'After sync the issue goes to AI analysis and then into the draft order.',
+      nextOk: 'No issue: nothing from this question goes to AI analysis or the order.',
+      scenarios: [
+        {
+          q: 'Analyse the visit',
+          steps: ['Grouping issues', 'Searching the knowledge base', 'Checking quotes', 'Proposal ready'],
+          body: '<div class="card"><div class="card__title"><span>AI proposal, area “Cells”</span><span class="badge badge--accent">Draft</span></div>' +
+            '<p class="card__heading">Cell area per person is below the norm</p>' +
+            '<p class="card__text">Cell No. 7 holds 8 people in 16.4 m², which gives 2.05 m² per person, below the required minimum of 2.5 m².</p>' +
+            '<div class="card__basis"><span class="badge badge--ok">Basis confirmed</span><span>Law No. 353-I, art. 22 p. 2:</span><span class="card__quote">“at least 2.5 m² per person”</span></div></div>' +
+            '<div class="kpi"><div class="kpi__card"><span class="kpi__value kpi__value--bad">2.05 m²</span><span class="kpi__label">per person, norm 2.5</span></div>' +
+            '<div class="kpi__card"><span class="kpi__value">30 days</span><span class="kpi__label">suggested deadline</span></div></div>',
+          note: '<span class="reply__strong">Requirement:</span> house people in cell No. 7 with at least 2.5 m² each. It becomes a finding only if the administrator accepts the proposal.'
+        },
+        {
+          q: 'Draft the order',
+          steps: ['Taking accepted findings', 'Carrying over the basis', 'Setting deadlines', 'Draft ready'],
+          body: '<div class="card"><div class="card__title"><span>Draft order, detention centre No. 68</span><span class="badge badge--accent">Draft</span></div>' +
+            '<div class="card__row card__row--first"><span class="card__n">1</span><span>Cell No. 7: 2.05 m² per person against a minimum of 2.5 m².</span><span class="card__date">by 07.09.2026</span></div>' +
+            '<div class="card__row"><span class="card__n">2</span><span>The daily exercise walk is not given every day, confirmed by the log.</span><span class="card__date">by 22.08.2026</span></div></div>' +
+            '<div class="kpi"><div class="kpi__card"><span class="kpi__value">2</span><span class="kpi__label">items under follow-up</span></div>' +
+            '<div class="kpi__card"><span class="kpi__value">DOCX</span><span class="kpi__label">PDF and print</span></div></div>',
+          note: 'The legal basis is carried over from approved findings, not written again. Unfulfilled items are re-checked at the next visit.'
+        },
+        {
+          q: 'What will the model see in a note?',
+          steps: ['Taking the inspector’s note', 'Replacing personal data', 'Removing the personal interview', 'Done'],
+          body: '<div class="card"><div class="card__title"><span>Request to the model, excerpt</span><span class="badge badge--ok">No personal data</span></div>' +
+            '<p class="card__text">Before: “According to Petrov A. S., born 1989, IIN 123456789012: they sleep in shifts”.</p>' +
+            '<div class="card__basis"><span class="card__quote">According to [NAME], [birth year], IIN [IIN]: they sleep in shifts</span></div></div>' +
+            '<div class="kpi"><div class="kpi__card"><span class="kpi__value">3</span><span class="kpi__label">replacements in the text</span></div>' +
+            '<div class="kpi__card"><span class="kpi__value">0</span><span class="kpi__label">personal interview records</span></div></div>',
+          note: 'The name and number in the example are made up. Each replacement is logged without the original text.'
+        }
+      ]
+    }
+  };
+
+  var RU_STATIC = {}, RU_ARIA = {};
+  $$('[data-i18n]').forEach(function (el) { var k = el.getAttribute('data-i18n'); if (!(k in RU_STATIC)) RU_STATIC[k] = el.innerHTML; });
+  $$('[data-i18n-aria]').forEach(function (el) { var k = el.getAttribute('data-i18n-aria'); if (!(k in RU_ARIA)) RU_ARIA[k] = el.getAttribute('aria-label'); });
+  var lang = 'ru';
+  try { if (localStorage.getItem('onk-lang') === 'en') lang = 'en'; } catch (e) {}
+  if (/[?&]lang=en\b/.test(location.search)) lang = 'en';
+  if (/[?&]lang=ru\b/.test(location.search)) lang = 'ru';
+  function D() { return DYN[lang]; }
+  var langListeners = [];
+
+  function applyLang() {
+    var en = lang === 'en';
+    root.lang = lang;
+    document.title = D().title;
+    $('meta[name="description"]').setAttribute('content', D().description);
+    $$('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      var v = en ? EN_STATIC[k] : RU_STATIC[k];
+      if (v != null) el.innerHTML = v;
+    });
+    $$('[data-i18n-aria]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n-aria');
+      var v = en ? EN_ARIA[k] : RU_ARIA[k];
+      if (v != null) el.setAttribute('aria-label', v);
+    });
+    $$('[data-lang]').forEach(function (b) {
+      var on = b.getAttribute('data-lang') === lang;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('seg__button--on', on);
+    });
+    $('[data-lang-group]').setAttribute('aria-label', D().langGroup);
+    langListeners.forEach(function (fn) { fn(); });
+  }
+  $$('[data-lang]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.getAttribute('data-lang') === lang) return;
+      lang = b.getAttribute('data-lang');
+      try { localStorage.setItem('onk-lang', lang); } catch (e) {}
+      applyLang();
+    });
+  });
+  $('[data-lang-group]').hidden = false;
+
+  /* ───────────── тема: авто, светлая, тёмная ───────────── */
+  var themeBtn = $('[data-theme-button]');
+  var modes = ['auto', 'light', 'dark'];
+  function currentMode() { return root.getAttribute('data-theme') || 'auto'; }
+  function syncTheme() {
+    var m = currentMode();
+    $$('[data-theme-icon]').forEach(function (i) { i.hidden = i.getAttribute('data-theme-icon') !== m; });
+    themeBtn.setAttribute('aria-label', D().themePrefix + D().theme[m]);
+    themeBtn.title = D().themePrefix + D().theme[m];
+  }
+  themeBtn.addEventListener('click', function () {
+    var next = modes[(modes.indexOf(currentMode()) + 1) % modes.length];
+    if (next === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', next);
+    try { if (next === 'auto') localStorage.removeItem('onk-theme'); else localStorage.setItem('onk-theme', next); } catch (e) {}
+    syncTheme();
+  });
+  themeBtn.hidden = false;
+  langListeners.push(syncTheme);
+
+  /* ───────────── сегменты с бегунком ───────────── */
+  function placeThumb(seg) {
+    var thumb = $('[data-seg-thumb]', seg);
+    var on = $$('[data-seg-item]', seg).filter(function (b) { return b.classList.contains('seg__button--on'); })[0];
+    if (!thumb || !on) return;
+    var first = !thumb.style.width;
+    if (first) thumb.style.transition = 'none';
+    thumb.style.width = on.offsetWidth + 'px';
+    thumb.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    if (first) { void thumb.offsetWidth; thumb.style.transition = ''; }
+  }
+  function placeAll() { $$('[data-seg]').forEach(placeThumb); }
+  window.addEventListener('resize', placeAll);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAll);
+  langListeners.push(placeAll);
+
+  /* ───────────── вкладки установки ───────────── */
+  $$('[data-tabs]').forEach(function (list) {
+    var tabs = $$('[role="tab"]', list);
+    function select(tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        t.classList.toggle('seg__button--on', on);
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      placeThumb(list);
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { select(tab, false); });
+      tab.addEventListener('keydown', function (e) {
+        var n = null;
+        if (e.key === 'ArrowRight') n = (i + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') n = (i - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') n = 0;
+        else if (e.key === 'End') n = tabs.length - 1;
+        if (n !== null) { e.preventDefault(); select(tabs[n], true); }
+      });
+    });
+    select(tabs[0], false);
+  });
+
+  /* ───────────── копирование команд ───────────── */
+  $$('[data-copy]').forEach(function (btn) {
+    function label(done) { btn.setAttribute('aria-label', done ? D().copied : D().copy); }
+    langListeners.push(function () { label(false); });
+    btn.addEventListener('click', function () {
+      var block = btn.closest('[data-copy-block]');
+      var text = Array.prototype.map.call(block.childNodes, function (n) { return n === btn ? '' : n.textContent; }).join('').trim();
+      function done() {
+        $('[data-copy-icon="copy"]', btn).hidden = true;
+        $('[data-copy-icon="ok"]', btn).hidden = false;
+        label(true);
+        setTimeout(function () {
+          $('[data-copy-icon="copy"]', btn).hidden = false;
+          $('[data-copy-icon="ok"]', btn).hidden = true;
+          label(false);
+        }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+  });
+
+  /* ───────────── вопросы: знак плюс/минус ───────────── */
+  $$('[data-faq] details').forEach(function (d) {
+    var pm = $('[data-faq-pm]', d);
+    d.addEventListener('toggle', function () { pm.classList.toggle('faq__pm--open', d.open); });
+  });
+
+  /* ───────────── подсветка под курсором ───────────── */
+  $$('[data-tile]').forEach(function (el) {
+    el.addEventListener('pointermove', function (e) {
+      var r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
+
+  /* ───────────── появление при прокрутке, счётчики ───────────── */
+  function countUp(el) {
+    var to = parseInt(el.getAttribute('data-count'), 10);
+    if (reduce || to < 2) { el.textContent = String(to); return; }
+    var t0 = null;
+    function step(t) {
+      if (!t0) t0 = t;
+      var p = Math.min(1, (t - t0) / 900);
+      el.textContent = String(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window && !reduce) {
+    var revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        en.target.classList.remove('reveal--pending');
+        en.target.classList.add('reveal--in');
+        $$('[data-count]', en.target).forEach(countUp);
+        revealIO.unobserve(en.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    $$('[data-reveal]').forEach(function (el) {
+      el.classList.add('reveal--pending');
+      requestAnimationFrame(function () { requestAnimationFrame(function () { revealIO.observe(el); }); });
+    });
+  }
+
+  /* ───────────── навигация: прогресс, скрытие, активный раздел; конвейер; знак в финале ───────────── */
+  var nav = $('[data-nav]'), progress = $('[data-progress]');
+  var links = $$('[data-nav-link]');
+  var sections = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  var pipe = $('[data-pipe]'), pipeFill = $('[data-pipe-fill]'), pipeNums = $$('[data-pipe-num]');
+  var ctaMark = $('[data-cta-mark]'), cta = $('[data-cta]');
+  var lastY = scrollY, ticking = false;
+  function onScroll() {
+    ticking = false;
+    var y = scrollY, h = document.documentElement.scrollHeight - innerHeight;
+    progress.style.transform = 'scaleX(' + (h > 0 ? y / h : 0) + ')';
+    if (y > 400 && y > lastY + 4 && !nav.contains(document.activeElement)) nav.classList.add('nav--hidden');
+    else if (y < lastY - 4 || y <= 400) nav.classList.remove('nav--hidden');
+    lastY = y;
+    var active = -1;
+    sections.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < innerHeight * 0.4) active = i; });
+    links.forEach(function (a, i) { a.classList.toggle('nav__link--active', i === active); });
+    if (!reduce) {
+      var r = pipe.getBoundingClientRect();
+      var p = Math.max(0, Math.min(1, (innerHeight * 0.8 - r.top) / (innerHeight * 0.45)));
+      pipeFill.style.transform = 'scaleX(' + p + ')';
+      pipeNums.forEach(function (n, i) { n.classList.toggle('pipe__num--lit', p >= i / (pipeNums.length - 1) - 0.001); });
+      var c = cta.getBoundingClientRect();
+      var q = Math.max(0, Math.min(1, (innerHeight - c.top) / (innerHeight * 0.8)));
+      ctaMark.style.setProperty('--r', (-12 + 12 * q) + 'deg');
+      ctaMark.style.setProperty('--y', (40 - 40 * q) + 'px');
+    }
+  }
+  nav.addEventListener('focusin', function () { nav.classList.remove('nav--hidden'); });
+  window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
+  if (reduce) {
+    pipeFill.style.transform = 'scaleX(1)';
+    pipeNums.forEach(function (n) { n.classList.add('pipe__num--lit'); });
+    ctaMark.style.setProperty('--r', '0deg'); ctaMark.style.setProperty('--y', '0px');
+  }
+  onScroll();
+
+  /* ───────────── живые карточки ───────────── */
+  /* Режим проверки: при появлении карточки сеть и синхронизация выключаются и остаются выключенными. */
+  var modeBox = $('[data-mode-switches]'), flips = $$('[data-flip]', modeBox);
+  if ('IntersectionObserver' in window && !reduce) {
+    flips.forEach(function (t) { t.classList.add('toggle--on'); });
+    var modeIO = new IntersectionObserver(function (en) {
+      if (!en[0].isIntersecting) return;
+      modeIO.disconnect();
+      flips.forEach(function (t, k) { setTimeout(function () { t.classList.remove('toggle--on'); }, 900 + k * 350); });
+    }, { threshold: .6 });
+    modeIO.observe(modeBox);
+  }
+
+  var redactCodes = $$('[data-redact] [data-redact-code]'), redactBadges = $$('[data-redact] [data-redact-badge]');
+  var masked = false;
+  function redactRender() {
+    redactCodes.forEach(function (c, i) {
+      c.textContent = D().redact[i][masked ? 1 : 0];
+      c.parentNode.classList.toggle('gline--ok', masked);
+      redactBadges[i].textContent = D().redactBadge[masked ? 1 : 0];
+      redactBadges[i].classList.toggle('badge--accent', masked);
+    });
+  }
+  langListeners.push(redactRender);
+  if (reduce) { masked = true; } else setInterval(function () { masked = !masked; redactRender(); }, 2800);
+
+  var guardLines = $$('[data-guard] [data-guard-line]');
+  var guardOn = false;
+  function guardRender() {
+    guardLines.forEach(function (l) {
+      var ok = l.getAttribute('data-guard-line') === 'ok', g = D().guard;
+      var badge = $('[data-guard-badge]', l), code = $('[data-guard-code]', l);
+      code.textContent = ok ? g.ok : g.bad;
+      l.classList.toggle('gline--ok', guardOn && ok);
+      l.classList.toggle('gline--bad', guardOn && !ok);
+      code.classList.toggle('gline__code--struck', guardOn && !ok);
+      badge.classList.toggle('badge--ok', guardOn && ok);
+      badge.classList.toggle('badge--bad', guardOn && !ok);
+      badge.textContent = guardOn ? (ok ? g.okBadge : g.badBadge) : g.wait;
+    });
+  }
+  langListeners.push(guardRender);
+  function guardTick() { guardOn = !guardOn; guardRender(); }
+  if (reduce) guardOn = true; else { setTimeout(guardTick, 900); setInterval(guardTick, 3200); }
+
+  /* ───────────── проверка камеры: живой расчёт ───────────── */
+  var check = $('[data-check]');
+  var NORM = 2.5, SCALE = 5;
+  var people = $('#check-people'), area = $('#check-area');
+  var out = {};
+  $$('[data-out]', check).forEach(function (el) { out[el.getAttribute('data-out')] = el; });
+  var room = $('[data-room]', check), seatsG = $('[data-seats]', check);
+  var NS = 'http://www.w3.org/2000/svg', seats = [];
+  for (var i = 0; i < 20; i++) {
+    var s = document.createElementNS(NS, 'rect');
+    s.setAttribute('height', '8'); s.setAttribute('rx', '2');
+    s.setAttribute('class', 'cell__seat');
+    seatsG.appendChild(s); seats.push(s);
+  }
+  function renderCheck() {
+    var d = D();
+    var f2 = new Intl.NumberFormat(d.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var f1 = new Intl.NumberFormat(d.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    var p = parseInt(people.value, 10), a = parseFloat(area.value);
+    var per = a / p, low = per + 0.005 < NORM, perText = f2.format(per);
+    [people, area].forEach(function (r) { r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); });
+    out.people.textContent = String(p);
+    out.area.textContent = f1.format(a) + ' ' + d.m2;
+    out.cap.textContent = d.people(p) + ', ' + f1.format(a) + ' ' + d.m2;
+    out.per.textContent = perText + ' ' + d.m2;
+    out['per-short'].textContent = perText + d.of;
+    out.fill.style.width = 'calc(' + Math.min(100, per / SCALE * 100) + '% - 10px)';
+    out.fill.classList.toggle('membar__fill--bad', low);
+    out.status.classList.toggle('cell__status--bad', low);
+    out.status.classList.toggle('cell__status--ok', !low);
+    out['status-text'].textContent = low ? d.low : d.okStatus;
+    out['issue-badge'].textContent = low ? d.created : d.notCreated;
+    out['issue-badge'].classList.toggle('badge--bad', low);
+    out['issue-badge'].classList.toggle('badge--ok', !low);
+    out['issue-text'].textContent = low ? d.issueLow(perText) : d.issueOk(perText);
+    out['next-text'].textContent = low ? d.nextLow : d.nextOk;
+    $('[data-row="issue"]', check).classList.toggle('mrow--rec', low);
+    $('[data-row="basis"]', check).classList.toggle('mrow--muted', !low);
+    $('[data-row="next"]', check).classList.toggle('mrow--muted', !low);
+    var side = 64 + Math.min(48, (a - 5) * 1.4);
+    var off = 70 - side / 2;
+    room.setAttribute('x', off); room.setAttribute('y', off); room.setAttribute('width', side); room.setAttribute('height', side);
+    var cols = 4, cellW = (side - 12) / cols, cellH = (side - 16) / 5;
+    var w = Math.max(5, Math.min(16, cellW - 4));
+    seats.forEach(function (seat, k) {
+      seat.setAttribute('width', w);
+      seat.setAttribute('x', off + 6 + (k % cols) * cellW + (cellW - w) / 2);
+      seat.setAttribute('y', off + 8 + Math.floor(k / cols) * cellH + (cellH - 8) / 2);
+      seat.setAttribute('class', 'cell__seat' + (k < p ? (low ? ' cell__seat--bad' : ' cell__seat--ok') : ''));
+    });
+  }
+  people.addEventListener('input', renderCheck);
+  area.addEventListener('input', renderCheck);
+  langListeners.push(renderCheck);
+
+  /* ───────────── демо админки ───────────── */
+  var chat = $('[data-chat]'), typed = $('[data-typed]'), send = $('[data-send]');
+  var sugg = $('[data-suggestions]'), netcard = $('[data-netcard]');
+  var runId = 0, current = -1, started = false;
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  async function run(idx) {
+    var my = ++runId, sc = D().scenarios[idx];
+    current = idx;
+    $$('button', sugg).forEach(function (b, k) { b.classList.toggle('win__suggestion--on', k === idx); b.setAttribute('aria-pressed', String(k === idx)); });
+    netcard.classList.remove('netcard--show');
+    chat.innerHTML = '';
+    typed.textContent = '';
+    for (var c = 1; c <= sc.q.length; c++) {
+      if (my !== runId) return;
+      typed.textContent = sc.q.slice(0, c);
+      await sleep(26);
+    }
+    send.classList.add('win__send--press'); await sleep(160); send.classList.remove('win__send--press');
+    if (my !== runId) return;
+    typed.textContent = '';
+    chat.appendChild(el('div', 'msg', sc.q));
+    var reply = el('div', 'reply'), steps = el('div', 'reply__steps');
+    reply.appendChild(steps); chat.appendChild(reply);
+    for (var k = 0; k < sc.steps.length; k++) {
+      if (my !== runId) return;
+      var st = el('span', 'reply__step'), spin = el('i', 'reply__spin');
+      st.appendChild(spin); st.appendChild(document.createTextNode(sc.steps[k]));
+      steps.appendChild(st);
+      await sleep(30); st.classList.add('reply__step--show');
+      await sleep(520);
+      spin.classList.add('reply__spin--done'); st.classList.add('reply__step--done');
+    }
+    if (my !== runId) return;
+    var body = el('div', 'reply__body', sc.body), note = el('p', 'reply__note', sc.note);
+    reply.appendChild(body); reply.appendChild(note);
+    await sleep(40); body.classList.add('reply__body--show');
+    await sleep(380); note.classList.add('reply__note--show');
+    await sleep(900);
+    if (my !== runId || idx !== 0) return;
+    netcard.classList.add('netcard--show');
+    await sleep(4500);
+    if (my === runId) netcard.classList.remove('netcard--show');
+  }
+  D().scenarios.forEach(function (sc, k) {
+    var b = el('button', 'win__suggestion', sc.q);
+    b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', function () { run(k); });
+    sugg.appendChild(b);
+  });
+  langListeners.push(function () {
+    $$('button', sugg).forEach(function (b, k) { b.textContent = D().scenarios[k].q; });
+    if (started) run(current < 0 ? 0 : current);
+  });
+  function start() { if (!started) { started = true; run(0); } }
+  if ('IntersectionObserver' in window) {
+    var demoIO = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { start(); demoIO.disconnect(); } }, { threshold: .15 });
+    demoIO.observe($('[data-win]'));
+  } else start();
+  $('[data-win]').addEventListener('click', function () { netcard.classList.remove('netcard--show'); });
+
+  applyLang();
+})();
+</script>
+</body>
+</html>

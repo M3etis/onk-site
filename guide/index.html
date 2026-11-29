@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>ОНК 2.0 — простая инструкция</title>
+<style>
+/*
+ * Простая инструкция ОНК 2.0. Один файл без внешних ресурсов: открывается двойным щелчком
+ * и в закрытой сети, без интернета. Цвета — как у админки: тёмно-синий, синий, статусы.
+ */
+:root {
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --bg: #f3f5f8; --surface: #fff; --surface-2: #f7f9fb; --line: #e1e7ef; --line-strong: #c6d0dc;
+  --text: #13233a; --text-2: #43546b; --muted: #627189;
+  --accent: #2f73d9; --accent-soft: #e9f1fd; --accent-text: #1d58b0; --navy: #082e56;
+  --good: #1c7a4f; --good-soft: #e6f4ec; --warn: #935700; --warn-soft: #fff3db; --bad: #bd2f3a; --bad-soft: #fdedee;
+  --code-bg: #0f1d30; --code-text: #e4ebf4;
+  --r: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1420; --surface: #111c2b; --surface-2: #142134; --line: #22334b; --line-strong: #31465f;
+    --text: #e4ebf4; --text-2: #b4c2d4; --muted: #8e9fb5;
+    --accent: #5e9cff; --accent-soft: #172d4b; --accent-text: #8cbaff; --navy: #07101b;
+    --good: #5fcf98; --good-soft: #10291f; --warn: #f0b64f; --warn-soft: #2b2110; --bad: #ff7b84; --bad-soft: #2d1418;
+    --code-bg: #07101b;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; font: 17px/1.6 var(--font); color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-text); }
+h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -.01em; }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 12px; padding-left: 24px; }
+li { margin: 4px 0; }
+code, kbd { font-family: var(--mono); font-size: .9em; }
+code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+kbd { border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; background: var(--surface); }
+b, strong { font-weight: 650; }
+
+/* ---------- Шапка ---------- */
+.hero { background: var(--navy); color: #fff; padding: 48px 24px 56px; }
+.hero-in { max-width: 1120px; margin: 0 auto; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 650; color: #bccde1; font-size: 15px; }
+.brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #2f73d9; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+.hero h1 { font-size: clamp(30px, 5vw, 44px); margin: 22px 0 12px; max-width: 22ch; }
+.hero p { font-size: 19px; color: #d3dfec; max-width: 62ch; margin: 0; }
+.hero-meta { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 99px; background: rgba(255,255,255,.1); color: #e4ebf4; font-size: 14px; }
+
+/* ---------- Раскладка ---------- */
+.layout { max-width: 1120px; margin: 0 auto; padding: 0 24px 80px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; }
+.toc { position: sticky; top: 16px; align-self: start; margin-top: 32px; max-height: calc(100vh - 32px); overflow-y: auto; font-size: 15px; }
+.toc b { display: block; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 8px 10px; }
+.toc ol { list-style: none; padding: 0; margin: 0; counter-reset: toc; }
+.toc li { margin: 0; counter-increment: toc; }
+.toc a { display: flex; gap: 8px; padding: 6px 10px; border-radius: 8px; color: var(--text-2); text-decoration: none; line-height: 1.35; }
+.toc a::before { content: counter(toc); color: var(--muted); min-width: 1.3em; font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--surface); color: var(--text); }
+.toc a.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+main { min-width: 0; }
+
+section.chapter { margin-top: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 32px 36px; }
+.chapter > h2 { font-size: 26px; margin-bottom: 6px; display: flex; align-items: baseline; gap: 12px; }
+.chapter > h2 .n { color: var(--accent); font-size: 18px; font-variant-numeric: tabular-nums; }
+.chapter .lead { color: var(--text-2); font-size: 18px; margin-bottom: 22px; }
+.chapter h3 { font-size: 19px; margin: 28px 0 10px; }
+
+/* ---------- Блоки ---------- */
+.note { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 14px 16px; border-radius: var(--r); margin: 16px 0; background: var(--accent-soft); }
+.note::before { content: "i"; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 800; font-size: 14px; margin-top: 1px; }
+/* Всё содержимое — во второй колонке: значок занимает первую только в верхней строке. */
+.note > * { grid-column: 2; }
+.note p:last-child, .note ul:last-child { margin-bottom: 0; }
+.note.warn { background: var(--warn-soft); }
+.note.warn::before { content: "!"; background: var(--warn); }
+.note.bad { background: var(--bad-soft); }
+.note.bad::before { content: "!"; background: var(--bad); }
+.note.good { background: var(--good-soft); }
+.note.good::before { content: "✓"; background: var(--good); }
+
+.steps { list-style: none; padding: 0; margin: 16px 0; counter-reset: step; }
+.steps > li { position: relative; padding: 0 0 22px 56px; margin: 0; counter-increment: step; }
+.steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: -2px; width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); font-weight: 750; font-size: 17px;
+}
+.steps > li::after { content: ""; position: absolute; left: 18px; top: 42px; bottom: 4px; width: 2px; background: var(--line); }
+.steps > li:last-child::after { display: none; }
+.steps > li > b:first-child { display: block; font-size: 18px; margin-bottom: 4px; }
+
+pre { margin: 10px 0 14px; padding: 14px 16px; border-radius: var(--r); background: var(--code-bg); color: var(--code-text); overflow-x: auto; font: 15px/1.5 var(--mono); position: relative; }
+pre code { background: none; border: 0; padding: 0; color: inherit; }
+.copy { position: absolute; top: 8px; right: 8px; font: 600 13px var(--font); color: #d3dfec; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
+.copy:hover { background: rgba(255,255,255,.16); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin: 18px 0; }
+.card { border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; background: var(--surface-2); }
+.card h4 { margin: 8px 0 6px; font-size: 17px; }
+.card p { margin: 0; color: var(--text-2); font-size: 16px; }
+.card .ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text); }
+
+table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: 16px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--text-2); font-size: 14px; font-weight: 650; background: var(--surface-2); }
+.table-scroll { overflow-x: auto; }
+td code { white-space: nowrap; }
+
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 18px 0; counter-reset: flow; }
+.flow div { position: relative; padding: 14px 14px 14px; border-radius: var(--r); background: var(--surface-2); border: 1px solid var(--line); counter-increment: flow; font-size: 15px; color: var(--text-2); }
+.flow div::before { content: counter(flow); display: block; font-weight: 800; color: var(--accent); font-size: 20px; }
+.flow div b { display: block; color: var(--text); font-size: 16px; margin-bottom: 2px; }
+.flow .where { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 650; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-text); }
+
+/* Вкладки по системам: радиокнопки, без скриптов. */
+.os { margin: 16px 0; }
+.os > input { position: absolute; opacity: 0; pointer-events: none; }
+.os-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.os-tabs label { padding: 10px 16px; border-radius: 9px 9px 0 0; cursor: pointer; font-weight: 600; color: var(--muted); border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; }
+.os-tabs label:hover { color: var(--text); }
+.os > div.pane { display: none; }
+#os-win:checked ~ .os-tabs label[for="os-win"], #os-mac:checked ~ .os-tabs label[for="os-mac"], #os-lin:checked ~ .os-tabs label[for="os-lin"] {
+  color: var(--accent-text); background: var(--surface); border-color: var(--line);
+}
+#os-win:checked ~ .pane-win, #os-mac:checked ~ .pane-mac, #os-lin:checked ~ .pane-lin { display: block; }
+.os > input:focus-visible ~ .os-tabs { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+
+details.faq { border: 1px solid var(--line); border-radius: var(--r); margin: 10px 0; background: var(--surface-2); }
+details.faq summary { cursor: pointer; padding: 14px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+details.faq summary::-webkit-details-marker { display: none; }
+details.faq summary::after { content: "+"; color: var(--muted); font-size: 20px; line-height: 1; }
+details.faq[open] summary::after { content: "−"; }
+details.faq > div { padding: 0 16px 14px; color: var(--text-2); }
+
+.glossary { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 18px; margin: 12px 0; }
+.glossary dt { font-weight: 650; }
+.glossary dd { margin: 0; color: var(--text-2); }
+
+.ui { display: inline-block; padding: 0 7px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--surface-2); font-size: .92em; font-weight: 600; white-space: nowrap; }
+
+svg.diagram { width: 100%; height: auto; margin: 10px 0 4px; }
+svg.diagram .box { fill: var(--surface-2); stroke: var(--line-strong); }
+svg.diagram .hub { fill: var(--accent-soft); stroke: var(--accent); }
+svg.diagram text { fill: var(--text); font: 600 15px var(--font); }
+svg.diagram text.sub { fill: var(--muted); font-weight: 400; font-size: 13px; }
+svg.diagram .arrow { stroke: var(--accent); stroke-width: 2; fill: none; marker-end: url(#arr); }
+svg.diagram .lbl { fill: var(--accent-text); font-size: 12.5px; font-weight: 600; }
+
+footer { max-width: 1120px; margin: 0 auto; padding: 0 24px 48px; color: var(--muted); font-size: 14px; }
+.top-link { position: fixed; right: 18px; bottom: 18px; padding: 10px 14px; border-radius: 99px; background: var(--navy); color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(8, 30, 60, .25); }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px 64px; }
+  .toc { position: static; max-height: none; margin-top: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  section.chapter { padding: 22px 18px; }
+  .hero { padding: 32px 16px 40px; }
+  .glossary { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .glossary dd { margin-bottom: 10px; }
+  .top-link { display: none; }
+}
+@media print {
+  body { background: #fff; font-size: 12pt; }
+  .toc, .top-link, .copy, .os-tabs { display: none; }
+  .layout { display: block; padding: 0; }
+  section.chapter { border: 0; padding: 0; break-inside: auto; }
+  .os > div.pane { display: block !important; }
+  .hero { background: none; color: #000; padding: 0 0 12pt; }
+  .hero p, .brand { color: #333; }
+  pre { background: #f3f3f3; color: #000; }
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">ОНК</span>ОНК 2.0</span>
+    <h1>Простая инструкция: что это и как с этим работать</h1>
+    <p>Для членов общественной наблюдательной комиссии и тех, кто будет помогать с компьютером. Специальных знаний не нужно — всё по шагам, с пояснением незнакомых слов.</p>
+    <div class="hero-meta">
+      <span class="pill">Версия 0.5.0</span>
+      <span class="pill">Читать — 20 минут</span>
+      <span class="pill">Работает без интернета</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Содержание">
+    <b>Содержание</b>
+    <ol>
+      <li><a href="#what">Что это такое</a></li>
+      <li><a href="#words">Незнакомые слова</a></li>
+      <li><a href="#path">Как проходит работа</a></li>
+      <li><a href="#install">Установка на компьютер</a></li>
+      <li><a href="#first">Первый вход и настройка</a></li>
+      <li><a href="#tablet">Работа на планшете</a></li>
+      <li><a href="#admin">Работа в админке</a></li>
+      <li><a href="#ai">Помощник ИИ</a></li>
+      <li><a href="#safe">Безопасность и копии</a></li>
+      <li><a href="#help">Если что-то не так</a></li>
+      <li><a href="#cheat">Шпаргалка</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section class="chapter" id="what">
+      <h2><span class="n">1</span>Что это такое</h2>
+      <p class="lead">ОНК 2.0 помогает членам комиссии проводить посещения учреждений (СИЗО и других мест содержания), ничего не забывать и быстро готовить предписания по итогам.</p>
+
+      <p>Раньше проверку вели на бумаге или в разрозненных файлах. Теперь у проверяющего в руках планшет с опросником: он сам подсказывает, что посмотреть в каждой камере, и сразу отмечает нарушения. После посещения все записи собираются на одном компьютере, где администратор видит общую картину и готовит документы учреждению.</p>
+
+      <svg class="diagram" viewBox="0 0 760 210" role="img" aria-labelledby="dg-t">
+        <title id="dg-t">Три части системы: планшеты проверяющих, компьютер-сервер и админка в браузере</title>
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor" style="color: var(--accent)"/></marker></defs>
+        <rect class="box" x="10" y="45" width="200" height="120" rx="14"/>
+        <text x="110" y="95" text-anchor="middle">Планшеты</text>
+        <text class="sub" x="110" y="118" text-anchor="middle">члены ОНК проводят</text>
+        <text class="sub" x="110" y="136" text-anchor="middle">посещение без сети</text>
+        <rect class="hub" x="280" y="35" width="200" height="140" rx="14"/>
+        <text x="380" y="92" text-anchor="middle">Сервер</text>
+        <text class="sub" x="380" y="115" text-anchor="middle">компьютер комиссии:</text>
+        <text class="sub" x="380" y="133" text-anchor="middle">данные, документы, ИИ</text>
+        <rect class="box" x="550" y="45" width="200" height="120" rx="14"/>
+        <text x="650" y="95" text-anchor="middle">Админка</text>
+        <text class="sub" x="650" y="118" text-anchor="middle">сайт в браузере</text>
+        <text class="sub" x="650" y="136" text-anchor="middle">для администратора</text>
+        <path class="arrow" d="M214 90 H276"/><path class="arrow" d="M276 120 H214"/>
+        <text class="lbl" x="245" y="80" text-anchor="middle">по Wi-Fi</text>
+        <path class="arrow" d="M484 105 H546"/><path class="arrow" d="M546 105 H484" style="marker-end:none"/>
+        <text class="lbl" x="515" y="95" text-anchor="middle">браузер</text>
+      </svg>
+
+      <div class="cards">
+        <div class="card">
+          <span class="ico" aria-hidden="true">▣</span>
+          <h4>Приложение на планшете</h4>
+          <p>Опросник по каждому помещению: камеры, душевые, пищеблок, медчасть, прогулочные дворы и другие. Работает без интернета, все записи зашифрованы.</p>
+        </div>
+        <div class="card">
+          <span class="ico" aria-hidden="true">◉</span>
+          <h4>Сервер</h4>
+          <p>Обычный компьютер или сервер комиссии. На нём хранятся все посещения, учреждения, пользователи и документы. На Windows и Mac ставится двойным щелчком по одному файлу.</p>
+        </div>
+        <div class="card">
+          <span class="ico" aria-hidden="true">▤</span>
+          <h4>Админка</h4>
+          <p>Сайт, который открывается в браузере на компьютере. В нём планируют посещения, смотрят итоги, готовят и печатают предписания.</p>
+        </div>
+        <div class="card">
+          <span class="ico" aria-hidden="true">✦</span>
+          <h4>Помощник ИИ</h4>
+          <p>Работает прямо на компьютере комиссии, а не в интернете. Предлагает выводы со ссылками на законы, отвечает на вопросы по данным. Решения всегда принимает человек.</p>
+        </div>
+      </div>
+
+      <h3>Кто что делает</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Кто</th><th>Где работает</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><b>Член ОНК</b> (проверяющий)</td><td>Планшет или смартфон: Android, iPhone или iPad</td><td>Готовит планшет к выезду, проводит посещение, отмечает нарушения, обращения и срочные случаи, выгружает результаты.</td></tr>
+            <tr><td><b>Администратор</b></td><td>Компьютер, админка в браузере</td><td>Заводит пользователей и учреждения, планирует посещения, сводит результаты, готовит и утверждает предписания, следит за исполнением.</td></tr>
+            <tr><td><b>Помощник с компьютером</b></td><td>Компьютер-сервер</td><td>Один раз устанавливает систему, затем раз в неделю делает резервную копию. Больше ничего не требуется.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Один человек может быть и проверяющим, и администратором — роли выбираются в анкете пользователя.</p>
+    </section>
+
+    <section class="chapter" id="words">
+      <h2><span class="n">2</span>Незнакомые слова</h2>
+      <p class="lead">Если встретите в инструкции непонятное слово — оно, скорее всего, здесь.</p>
+      <dl class="glossary">
+        <dt>Сервер</dt><dd>Компьютер, на котором хранятся все данные комиссии. Это может быть обычный рабочий компьютер, который просто остаётся включённым.</dd>
+        <dt>Админка</dt><dd>Сайт для администратора. Открывается в браузере (Chrome, Edge, Firefox, Safari) по адресу сервера — интернет для этого не нужен.</dd>
+        <dt>Браузер</dt><dd>Программа для открытия сайтов: Google Chrome, Microsoft Edge, Mozilla Firefox, Safari.</dd>
+        <dt>Синхронизация</dt><dd>Обмен данными между планшетом и сервером: планшет получает задание на посещение, а после — отдаёт результаты. Идёт по Wi-Fi.</dd>
+        <dt>Посещение</dt><dd>Выезд в одно учреждение в одну дату. В нём может участвовать несколько проверяющих с разными планшетами.</dd>
+        <dt>Часть посещения</dt><dd>Всё, что сделал один проверяющий на своём планшете. Части нескольких людей сервер собирает в одно посещение.</dd>
+        <dt>Сверка</dt><dd>Если одно и то же помещение проверили на двух планшетах, администратор выбирает, какую проверку оставить.</dd>
+        <dt>Вывод</dt><dd>Сформулированное нарушение: что не так, где и по какой норме закона. Из выводов собирается документ.</dd>
+        <dt>Предписание / рекомендация</dt><dd>Документ учреждению: пункты «нарушение → основание → требование → срок».</dd>
+        <dt>APK</dt><dd>Файл установки приложения на Android, как установочный файл программы на компьютере.</dd>
+        <dt>Docker</dt><dd>Бесплатная программа, которая запускает всю серверную часть «в коробке», без ручной настройки. Её нужно установить один раз.</dd>
+        <dt>Терминал</dt><dd>Окно, в которое вводят команды текстом. На Windows — «Командная строка» или PowerShell, на Mac — «Терминал». Команды из инструкции можно просто скопировать и вставить.</dd>
+        <dt>ИИ, модель</dt><dd>Программа-помощник, которая читает данные посещения и предлагает формулировки. Работает на вашем компьютере, данные никуда не уходят.</dd>
+        <dt>Резервная копия</dt><dd>Файл со всеми данными на случай поломки компьютера. Из него всё восстанавливается.</dd>
+      </dl>
+    </section>
+
+    <section class="chapter" id="path">
+      <h2><span class="n">3</span>Как проходит работа</h2>
+      <p class="lead">Путь одного посещения — от плана до контроля исполнения предписания.</p>
+      <div class="flow">
+        <div><b>Запланировать</b>учреждение и дату<span class="where">админка</span></div>
+        <div><b>Подготовить планшет</b>скачать задание по Wi-Fi<span class="where">планшет</span></div>
+        <div><b>Провести посещение</b>опросник по помещениям, без сети<span class="where">планшет</span></div>
+        <div><b>Выгрузить</b>результаты по Wi-Fi<span class="where">планшет</span></div>
+        <div><b>Свести итоги</b>сверка, проблемы, срочное<span class="where">админка</span></div>
+        <div><b>Выводы и документ</b>предписание, согласование, печать<span class="where">админка</span></div>
+        <div><b>Контроль</b>исполнение — на следующем посещении<span class="where">планшет и админка</span></div>
+      </div>
+      <p>Каждый шаг подробно описан ниже: работа на планшете — в разделе <a href="#tablet">6</a>, в админке — в разделе <a href="#admin">7</a>.</p>
+    </section>
+
+    <section class="chapter" id="install">
+      <h2><span class="n">4</span>Установка на компьютер</h2>
+      <p class="lead">Делается один раз и займёт около часа вместе с загрузками. Интернет нужен только на время установки — дальше система работает без него.</p>
+
+      <h3>Что понадобится</h3>
+      <ul>
+        <li><b>Компьютер</b> с 64-разрядной Windows 10 (версии 22H2) или Windows 11 (23H2 и новее), macOS или Linux, который будет стоять в офисе комиссии. Желательно 16 ГБ оперативной памяти (около 3 ГБ занимает сама система и около 6 ГБ — модель ИИ) и 20 ГБ свободного места на диске, на Windows — около 30 (туда же ставятся WSL и Docker Desktop).</li>
+        <li><b>Доступ к репозиторию</b> на GitHub: войдите в учётную запись GitHub, которой владелец репозитория выдал доступ.</li>
+        <li><b>Интернет</b> на время установки: скачиваются программы и модель ИИ (около 6 ГБ).</li>
+      </ul>
+
+      <div class="os">
+        <input type="radio" name="os" id="os-win" checked>
+        <input type="radio" name="os" id="os-mac">
+        <input type="radio" name="os" id="os-lin">
+        <div class="os-tabs" role="presentation">
+          <label for="os-win">Windows</label>
+          <label for="os-mac">macOS</label>
+          <label for="os-lin">Linux</label>
+        </div>
+
+        <div class="pane pane-win">
+          <ol class="steps">
+            <li><b>Скачайте программу</b>На странице релиза в репозитории (раздел «Releases») скачайте <b>Source code (zip)</b>. Щёлкните по архиву правой кнопкой → «Извлечь всё…» → например, в <code>C:\ONK</code>. Откройте появившуюся папку: в ней должны быть файлы <code>install-windows.cmd</code>, <code>onk.cmd</code> и <code>README.md</code>.</li>
+            <li><b>Запустите установку</b>Дважды щёлкните по файлу <code>install-windows.cmd</code>. Если Windows покажет «Windows защитила ваш компьютер» — нажмите «Подробнее» → «Выполнить в любом случае»; если спросит «Запустить этот файл?» — «Запустить».</li>
+            <li><b>Разрешите установку программ</b>Установщик сам скачает и поставит то, чего не хватает: WSL 2, Docker Desktop и Git for Windows. Windows один раз спросит «Разрешить этому приложению вносить изменения?» — нажмите «Да». Программы ставятся в отдельном окне, оно закроется само.</li>
+            <li><b>Перезагрузите компьютер или выйдите из Windows, если попросит</b>Так бывает, когда в Windows включается WSL или ставится Docker Desktop. Введите <code>Д</code> и нажмите <kbd>Enter</kbd> (сначала сохраните открытые документы) — после входа в Windows установка продолжится сама, в новом окне.</li>
+            <li><b>Дождитесь конца</b>Первый запуск идёт 20–40 минут: собирается система, затем скачивается модель ИИ. Когда система будет готова, браузер сам откроет админку, а в окне появятся логин и пароль администратора. Не закрывайте окно, пока не появится строка <b>«Готово. ОНК 2.0 работает»</b>.</li>
+          </ol>
+          <div class="note"><p>Если Docker Desktop при первом запуске покажет окно приветствия или предложит войти — закройте его или нажмите «Skip»: учётная запись Docker не нужна.</p></div>
+        </div>
+
+        <div class="pane pane-mac">
+          <ol class="steps">
+            <li><b>Скачайте программу</b>На странице релиза в репозитории (раздел «Releases») скачайте <b>Source code (zip)</b> и откройте архив двойным щелчком. Переложите получившуюся папку, например, в «Документы».</li>
+            <li><b>Запустите установку</b>Дважды щёлкните по файлу <code>install-macos.command</code> в папке программы — откроется окно Терминала. Если macOS скажет, что не удалось проверить разработчика: «Системные настройки» → «Конфиденциальность и безопасность» → внизу «Всё равно открыть». Другой способ — откройте «Терминал» (Finder → «Программы» → «Утилиты»), наберите <code>bash</code>, пробел, перетащите файл в окно и нажмите <kbd>Enter</kbd>.</li>
+            <li><b>Введите пароль Mac, если спросит</b>Если на Mac нет Docker, установщик скачает и поставит Docker Desktop и попросит пароль, которым вы входите в Mac. Символы при вводе не видны — это нормально, просто наберите пароль и нажмите <kbd>Enter</kbd>. Если Docker или OrbStack уже есть, ничего ставить не нужно.</li>
+            <li><b>Дождитесь конца</b>Первый запуск идёт 20–40 минут: собирается система, затем скачивается модель ИИ. Когда система будет готова, браузер сам откроет админку, а в окне появятся логин и пароль администратора. Не закрывайте окно, пока не появится строка <b>«Готово. ОНК 2.0 работает»</b>.</li>
+          </ol>
+          <div class="note"><p>На Mac вместе с системой ставится небольшой «помощник ОНК». Он запускается при входе в систему и нужен, чтобы модель ИИ работала на видеокарте Mac — так она отвечает в несколько раз быстрее. Права администратора компьютера ему не нужны.</p></div>
+        </div>
+
+        <div class="pane pane-lin">
+          <ol class="steps">
+            <li><b>Установите Docker Engine</b>По инструкции для вашего дистрибутива на <a href="https://docs.docker.com/engine/install/">docs.docker.com</a>, вместе с плагином compose. Затем добавьте себя в группу docker и войдите в систему заново:
+<pre><code>sudo usermod -aG docker $USER</code></pre></li>
+            <li><b>Получите программу</b>Скачайте <b>Source code (zip)</b> со страницы релиза и распакуйте или склонируйте репозиторий:
+<pre><code>git clone git@github.com:M3etis/onk.git</code></pre></li>
+            <li><b>Запустите систему</b>В папке программы:
+<pre><code>./onk.sh start</code></pre>
+              На Linux модель ИИ (около 6 ГБ) скачивается сама, в фоне; ход загрузки — <code>./onk.sh logs ollama-init</code>. Есть видеокарта NVIDIA и установлен NVIDIA Container Toolkit — запускайте с <code>--gpu</code>.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="note good">
+        <p>Получилось, если браузер открыл админку, а в окне видно:</p>
+        <ul>
+          <li><b>Серверная часть запущена.</b></li>
+          <li><b>Веб-админка: http://localhost:8088</b> — адрес админки;</li>
+          <li><b>Телефоны, планшеты: адрес сервера … код сервера …</b> — что ввести в приложении (об этом — в разделе <a href="#tablet">6</a>);</li>
+          <li><b>Логин и Пароль</b> — для входа в админку (на Windows и Mac); пароль уже скопирован — вставьте его в поле пароля. Установщик показывает его один раз — сохраните;</li>
+          <li><b>Готово. ОНК 2.0 работает</b> — модель ИИ тоже скачана.</li>
+        </ul>
+      </div>
+      <p>Теперь окно можно закрыть: система продолжит работать. Установщик настроил запуск Docker при входе в систему, поэтому после перезагрузки компьютера система запускается сама. Чтобы открыть админку, дважды щёлкните тот же файл установки: повторно он ничего не ставит — только запускает систему, если она остановлена, и открывает админку.</p>
+    </section>
+
+    <section class="chapter" id="first">
+      <h2><span class="n">5</span>Первый вход и настройка</h2>
+      <p class="lead">Найдём пароль, войдём в админку и подготовим систему к работе.</p>
+      <ol class="steps">
+        <li><b>Найдите пароль администратора</b>На Windows и Mac установщик показал его в окне и скопировал. Сохраните пароль. Если окно уже закрыто: в папке программы откройте папку <code>deploy</code>, а в ней — файл <code>.env</code> (в Блокноте на Windows или в TextEdit на Mac). На Mac файлы с точкой в начале имени скрыты — в Finder нажмите <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd>, чтобы их показать. Найдите строку <code>ONK_ADMIN_PASSWORD=</code>: всё, что после знака «=», — пароль. <b>Ничего в этом файле не меняйте.</b></li>
+        <li><b>Откройте админку</b>Установщик открывает её сам; вручную — адрес <code>http://localhost:8088</code> в браузере на этом же компьютере. Логин — <code>admin</code>, пароль — из предыдущего шага. Вход действует, пока открыта вкладка: закрыли — входите снова.</li>
+        <li><b>Смените пароль администратора</b>Пароль первой установки записан открытым текстом в <code>deploy/.env</code>. Сразу после входа: раздел <b>«Пользователи»</b> → ваша карточка → <span class="ui">Новый пароль</span>, не короче 10 символов. Пока пароль не сменили, страница входа напоминает об этом (на системах, установленных версией 0.5.0 или раньше, напоминания нет); после смены напоминание пропадёт, а строка в <code>deploy/.env</code> перестанет действовать.</li>
+        <li><b>Проверьте помощника ИИ (Windows и macOS)</b>Установщик уже поставил Ollama и модели ИИ. Откройте раздел <b>«Модели ИИ»</b>: если отметка «ИИ» вверху зелёная, всё готово. Если загрузку прерывали, запустите установщик ещё раз или установите недостающее на этой странице — прогресс виден на экране. На Linux модели ставятся сами.</li>
+        <li><b>Заведите пользователей</b>Раздел <b>«Пользователи»</b> → <span class="ui">Новый пользователь</span>. Для каждого члена комиссии — роль «Член ОНК», для себя — «Администратор» (можно обе). Временный пароль передайте человеку лично. Лучше, чтобы у каждого администратора была своя учётная запись: в анкетах видно, кто и что менял.</li>
+        <li><b>Добавьте учреждения</b>Раздел <b>«Учреждения»</b>. Для знакомства уже есть учреждение №68 с помещениями и одно демо-посещение — на них можно потренироваться. Свои учреждения добавьте с помещениями (см. раздел <a href="#admin">7</a>).</li>
+        <li><b>Запланируйте первое посещение</b>Раздел <b>«Посещения»</b> → <span class="ui">Запланировать посещение</span>.</li>
+      </ol>
+      <div class="note">
+        <p><b>Админка с другого компьютера.</b> Другие администраторы в той же сети открывают админку по адресу <code>http://IP-адрес-сервера:8088</code> — этот адрес выводится при запуске в строке «В локальной сети». Открывайте админку только во внутренней сети комиссии или через VPN, не в интернете.</p>
+      </div>
+    </section>
+
+    <section class="chapter" id="tablet">
+      <h2><span class="n">6</span>Работа на планшете</h2>
+      <p class="lead">Приложение для членов ОНК. Во время посещения сеть не нужна: связь нужна только до выезда (получить задание) и после (отдать результаты).</p>
+
+      <h3>Установка приложения</h3>
+      <p>Приложение есть для Android 8 и новее и для iPhone и iPad с iOS 15 и новее. На телефоне и на планшете оно работает одинаково.</p>
+      <ul>
+        <li><b>Android</b> — файл <code>onk-&lt;версия&gt;.apk</code> со страницы релиза. Перенесите его на планшет (кабелем, на флешке или по почте) и откройте. Планшет попросит разрешить установку из этого источника — разрешите. Появится приложение <b>«ОНК 2.0»</b>.</li>
+        <li><b>iPhone и iPad</b> — приложение ставится через Apple: по приглашению в TestFlight, из App Store или из каталога приложений организации. Ссылку даёт администратор.</li>
+      </ul>
+
+      <h3>Подключение к серверу</h3>
+      <p>Обмен данными идёт по Wi-Fi: планшет должен быть подключён к той же сети, что и компьютер с системой. Подключение настраивают один раз.</p>
+      <ol class="steps">
+        <li><b>Узнайте адрес и код сервера</b>В админке — раздел <b>«Устройства»</b>, блок «Подключение телефонов и планшетов». Их же показывает программа запуска в строке «Телефоны, планшеты». Код не секретный: его можно распечатать и повесить там, где выдают планшеты.</li>
+        <li><b>Подключите планшет к Wi-Fi</b>К той же сети, в которой работает компьютер с системой.</li>
+        <li><b>Введите адрес сервера</b>При первом запуске приложение спросит адрес — например, <code>192.168.1.10</code>. Нажмите <span class="ui">Подключиться</span>. iPhone и iPad спросят разрешение на доступ к локальной сети — разрешите.</li>
+        <li><b>Сверьте код</b>Приложение покажет код сервера, например <code>ED6E A012 4EF9 9490 4B29</code>. Если он до знака совпадает с кодом из админки, нажмите <span class="ui">Код совпадает</span>. Если код другой — не подключайтесь и сообщите администратору: это чужой сервер.</li>
+      </ol>
+      <div class="note">
+        <p><b>Адрес сервера сменился</b> (например, после перезагрузки роутера) — в приложении нажмите <span class="ui">Изменить</span> рядом с адресом сервера на экране входа или в «Итогах», либо меню «⋮» → «Сервер синхронизации» на экране «Подготовка к выезду», и введите новый адрес. Код останется прежним.</p>
+      </div>
+
+      <h3>Первый вход и PIN-код</h3>
+      <ol class="steps">
+        <li><b>Войдите</b>Введите логин и пароль, которые выдал администратор, и нажмите <span class="ui">Войти</span>. Нужен Wi-Fi в сети сервера.</li>
+        <li><b>Придумайте PIN</b>6 цифр, не все одинаковые (111111 не подойдёт). Введите его дважды. Дальше приложение открывается только по PIN — без сети.</li>
+      </ol>
+      <div class="note bad">
+        <p><b>Запомните PIN.</b> Восстановить его нельзя. После 5 неверных попыток подряд приложение стирает все данные на планшете, включая невыгруженные записи посещения, и потребуется войти заново.</p>
+      </div>
+      <ul>
+        <li>Если приложение было свёрнуто дольше 2 минут, оно снова попросит PIN. Заблокировать вручную — значок замка вверху.</li>
+        <li>Без входа по сети приложение работает около 30 дней. Потом попросит войти заново по Wi-Fi — записи на планшете при этом сохраняются.</li>
+        <li>Снимки экрана в приложении запрещены (на iPhone и iPad при записи экрана и в списке открытых приложений содержимое скрыто) — это защита данных.</li>
+      </ul>
+
+      <h3>Перед выездом: подготовка</h3>
+      <ol class="steps">
+        <li><b>Загрузите задание</b>На экране <b>«Подготовка к выезду»</b> в списке «Назначенные посещения» нажмите <span class="ui">Загрузить пакет и начать</span> у нужного посещения. На планшет загрузятся учреждение, его помещения, опросники, неустранённые нарушения учреждения из прошлых посещений и пункты предписаний, которые пора проверить. Список обновляется движением пальца сверху вниз.</li>
+        <li><b>Включите режим полёта</b>Приложение напомнит: «Перед входом в учреждение включите режим полёта». Во время проверки связь запрещена.</li>
+      </ol>
+      <div class="note"><p>Для тренировки запланируйте в админке посещение учебного учреждения №68 — оно есть в системе с первого запуска, вместе с помещениями и прошлым посещением.</p></div>
+
+      <h3>Во время посещения</h3>
+      <ul>
+        <li>Внизу (на планшете — слева) четыре раздела: <b>«Помещения»</b>, <b>«Срочные»</b>, <b>«Документы»</b>, <b>«Итоги»</b>. Красная кнопка <span class="ui">Срочная помощь</span> видна всегда.</li>
+        <li><b>Выберите категорию</b> (камеры, душевые, пищеблок…), затем помещение, где сейчас находится группа. У каждого помещения статус: «Не начато», «В работе», «Проверено», «Нет доступа».</li>
+        <li><b>Отвечайте на вопросы.</b> Если ответ означает нарушение, карточка вопроса подсвечивается красным. Под вопросами — кнопки <span class="ui">Краткая фиксация</span>, <span class="ui">Нормативное основание</span>, <span class="ui">Оформить обращение</span>, <span class="ui">Записать на личный приём</span>, <span class="ui">Срочный случай</span>, <span class="ui">Добавить в запрос документов</span>.</li>
+        <li><b>Сигналы.</b> Если люди из других камер сообщили о проблеме здесь, она появится в блоке «Сигналы для проверки здесь» — отметьте: «Подтвердилось», «Не подтвердилось» или «Не удалось установить».</li>
+        <li><b>Личный приём</b> — для конфиденциальных обращений: <span class="ui">Начать личный приём</span>. Эти записи шифруются отдельно; в админке видно только их количество, без данных людей.</li>
+        <li><b>Быстрый возврат.</b> На главной, в блоке «Продолжить проверку», — помещения, которые вы начали и не завершили. Если в категории 8 помещений и больше, над списком есть поиск по номеру и названию.</li>
+        <li><b>Камеры нет в списке?</b> В категории камер нажмите <span class="ui">Новая камера</span>, введите номер и <span class="ui">Открыть</span> (если поиск ничего не нашёл, кнопка <span class="ui">Новая камера №…</span> появится прямо под ним). Администратор потом подтвердит её в карточке учреждения.</li>
+        <li><b>Нарушение вернулось?</b> Если ответ снова даёт нарушение, которое прошлое посещение отметило устранённым, под вопросом появится жёлтое предупреждение с датой устранения. Записывайте, как есть: в системе оно будет отмечено как повтор.</li>
+        <li><b>Проверить исполнение.</b> Если в учреждении остались неустранённые нарушения прошлых посещений или подошёл срок пунктов предписания, в категории появится «Проверить исполнение»: отметьте по каждому «Исполнено», «Частично» или «Не исполнено».</li>
+        <li><b>Закончили с помещением</b> — <span class="ui">Завершить помещение</span>; не пустили — <span class="ui">Нет доступа</span>.</li>
+        <li>Если на планшете появилась связь, приложение покажет красное предупреждение «Обнаружена связь…» — включите режим полёта.</li>
+      </ul>
+
+      <h3>После посещения: выгрузка</h3>
+      <ol class="steps">
+        <li><b>Завершите свою часть</b>Раздел «Итоги» → <span class="ui">Завершить мою часть</span> → <span class="ui">Завершить</span>. После этого записи изменить нельзя. Проверять все помещения для завершения не обязательно.</li>
+        <li><b>Выгрузите на сервер</b>Выйдя из учреждения, выключите режим полёта, подключитесь к Wi-Fi и нажмите <span class="ui">Выгрузить на сервер</span>. Сообщение «Часть принята сервером. Данные удалены с устройства.» означает, что всё получилось — результаты уже в админке.</li>
+      </ol>
+    </section>
+
+    <section class="chapter" id="admin">
+      <h2><span class="n">7</span>Работа в админке</h2>
+      <p class="lead">Слева — меню разделов, сверху — поиск. Всё, что нужно администратору, — здесь.</p>
+
+      <h3>Как устроен экран</h3>
+      <ul>
+        <li><b>Меню слева</b> разбито по задачам: «Работа комиссии» (посещения, учреждения, аналитика), «Доступ» (пользователи, устройства), «Опросники», «ИИ». Кнопка <span class="ui">Свернуть меню</span> внизу оставляет только значки — так таблицам больше места.</li>
+        <li><b>Поиск</b> вверху находит посещения, учреждения, людей и разделы. Быстрая клавиша — <kbd>Ctrl</kbd> + <kbd>K</kbd> (на Mac <kbd>⌘</kbd> + <kbd>K</kbd>). В списках клавиша <kbd>/</kbd> ставит курсор в поле поиска.</li>
+        <li><b>Справа вверху</b> — отметка «ИИ» («ИИ: в ОС» или «ИИ: в контейнере» — помощник работает, «ИИ: недоступен» — что-то не так) и ваше имя. В меню под именем — тема (светлая, тёмная, системная), повышенная контрастность, размер интерфейса (если текст кажется мелким, выберите «Крупный»), <span class="ui">Резервные копии</span>, <span class="ui">Справка</span> и <span class="ui">Выйти</span>.</li>
+        <li><b>Назад</b> — стрелка слева от поиска возвращает на предыдущую страницу админки.</li>
+        <li><b>Справка</b> — в меню под именем: главная с поиском, главы и каждая статья на отдельной странице; содержание — справа.</li>
+        <li><b>Подсказки.</b> Значок <span class="ui">?</span> рядом с заголовком страницы по шагам показывает, что на ней есть. Подробная справка по всей системе — по шагам, с поиском и снимками экрана, — меню под именем → <span class="ui">Справка</span>. Та же справка есть в виде двух PDF для печати: «Руководство администратора» и «Руководство пользователя мобильного приложения».</li>
+        <li><b>Списки</b> сортируются щелчком по заголовку колонки. Значок с колонками справа над таблицей — какие колонки показывать. Выбранные фильтры видны метками над таблицей; крестик на метке убирает фильтр, <span class="ui">Сбросить фильтры</span> — все сразу.</li>
+        <li><b>Опасные действия</b> (отключить, отозвать, удалить, утвердить, закрыть посещение) всегда спрашивают подтверждение и объясняют последствия; при удалении, отключении и отзыве в окне заранее выбрана «Отмена». Внизу справа появляется сообщение о результате; у обратимых действий в нём есть кнопка <span class="ui">Отменить</span>.</li>
+        <li><b>Ссылкой можно поделиться</b>: адрес страницы в браузере сохраняет раздел, фильтры и поиск.</li>
+      </ul>
+
+      <h3>Посещения</h3>
+      <ol class="steps">
+        <li><b>Запланируйте посещение</b>Кнопка <span class="ui">Запланировать посещение</span> → выберите учреждение и дату → <span class="ui">Запланировать</span>. Проверяющие увидят его на планшете на экране подготовки к выезду.</li>
+        <li><b>Дождитесь выгрузки</b>Когда проверяющие выгрузят свои части, они появятся в карточке посещения справа, в блоке «Части с устройств». Кнопка ↻ рядом с «Обновлено…» обновляет данные.</li>
+        <li><b>Проведите сверку, если просят</b>Статус <b>«Требует сверки»</b> (красный) значит, что одно помещение проверили на нескольких планшетах. Вверху карточки для каждого такого помещения нажмите <span class="ui">Оставить эту проверку</span> у нужного варианта.</li>
+        <li><b>Посмотрите сводку</b>Вкладка «Сводка»: сколько помещений проверено, проблемы, непроверенные сигналы, срочные случаи, запрошенные документы. Проблемы сгруппированы по помещениям; поле поиска находит их по словам («камера 12 вода»), переключатели <span class="ui">Срочные</span> и <span class="ui">Сигналы</span> оставляют только нужное.</li>
+        <li><b>Закройте посещение</b>Кнопка <span class="ui">Закрыть посещение</span> вверху. Итоги посещения войдут в реестр нарушений учреждения: неустранённые нарушения будут переходить в следующие посещения, пока проверяющие не подтвердят устранение, а вернувшееся после устранения будет отмечено как повтор.</li>
+      </ol>
+      <div class="note"><p>Кнопка <span class="ui">Спросить ИИ</span> в карточке посещения открывает чат, в котором помощник отвечает именно про это посещение.</p></div>
+
+      <h3>Выводы и предписания</h3>
+      <p>Вкладка <b>«Выводы и предписания»</b> в карточке посещения.</p>
+      <ol class="steps">
+        <li><b>Превратите проблемы в выводы</b>В блоке «Проблемы без вывода» нажмите <span class="ui">В выводы</span> у проблемы — текст, помещение и нормы закона подставятся сами. Можно сразу <span class="ui">Все в выводы</span> по одному помещению или <span class="ui">Добавить все в выводы</span>. Вывод можно написать и вручную.</li>
+        <li><b>Выберите выводы для документа</b>Отметьте галочками нужные выводы, выберите вид — <b>предписание</b> или <b>рекомендация</b> — и нажмите <span class="ui">Подготовить документ</span>.</li>
+        <li><b>Проверьте текст</b>В каждом пункте: нарушение, правовое основание, требование и срок (по умолчанию 30 дней). Добавьте подписантов — их должность берётся из анкеты.</li>
+        <li><b>Согласуйте и утвердите</b><span class="ui">На согласование</span> → <span class="ui">Утвердить</span> (документ получает номер вида 2026/001 и больше не меняется) или <span class="ui">Вернуть на доработку</span>. После отправки — <span class="ui">Отметить как направленное</span>.</li>
+        <li><b>Напечатайте или скачайте</b><span class="ui">Печать</span>, <span class="ui">Скачать</span> → PDF для отправки или DOCX для правки в Word. Проект документа помечается словом «ПРОЕКТ».</li>
+        <li><b>Проверьте исполнение</b>Когда наступит срок, пункты документа попадут в задание следующего посещения, и проверяющие отметят на планшете: исполнено, частично или не исполнено. Отметку можно поставить и в админке. Когда исполнены все пункты, документ закрывается сам; пункты «не исполнено» и «частично» выносятся на повторную проверку. Если пункт полностью исполнить нельзя (например, нужна реконструкция), документ снимают с контроля вручную, указав причину.</li>
+      </ol>
+
+      <h3>Учреждения</h3>
+      <p>По списку помещений учреждения строится опросник на планшете, поэтому начните с него.</p>
+      <ul>
+        <li><span class="ui">Новое учреждение</span> → тип, номер, регион, лимит наполнения. Наименование подставится само.</li>
+        <li>В карточке учреждения, в блоке «Помещения», выберите категорию (камеры, душевые, пищеблок…) и добавьте номера. Можно сразу диапазоном: <code>1–41, 43, 12а</code>.</li>
+        <li>Помещения не удаляются, а <span class="ui">Исключаются</span>: на них ссылаются прошлые проверки. Исключённое можно <span class="ui">Вернуть</span>.</li>
+        <li>Учреждение, в котором ещё не было посещений (например, заведённое по ошибке), можно удалить вместе с помещениями: меню <span class="ui">…</span> у строки списка или в карточке → <span class="ui">Удалить учреждение</span>.</li>
+        <li>Блок <b>«Найдены в посещениях»</b> показывает камеры, которые проверяющие завели прямо на планшете. Подтвердите их — они попадут в список учреждения.</li>
+      </ul>
+
+      <h3>Пользователи и устройства</h3>
+      <ul>
+        <li><span class="ui">Новый пользователь</span> → логин, временный пароль (не меньше 10 символов), Ф.И.О., роли: <b>член ОНК</b> (работает на планшете) и/или <b>администратор</b> (работает в админке). В анкете — должность в комиссии (подставляется подписью в документы), регион, удостоверение и его срок, личные данные. Личные данные хранятся зашифрованными.</li>
+        <li>Плашки сверху списка — быстрые фильтры. «Удостоверений истекло или истекает за 30 дней» — кого пора переоформить.</li>
+        <li>Человек забыл пароль — в его анкете, в блоке «Доступ», введите новый пароль (не меньше 10 символов) и нажмите <span class="ui">Сменить пароль</span>.</li>
+        <li>Если человек ушёл из комиссии — <span class="ui">Отключить учётную запись</span> в его анкете. Вход и синхронизация станут невозможны; включить можно обратно.</li>
+        <li><b>Устройства</b> — все планшеты и браузеры, с которых входили. Если планшет потерян или передан другому человеку — <span class="ui">Отозвать</span>. При следующем подключении приложение сотрёт с него все данные. Отменить отзыв нельзя.</li>
+      </ul>
+
+      <h3>Аналитика</h3>
+      <p>Сверху выберите период и учреждение — выбор действует на все вкладки раздела. <b>Все учреждения</b> — сводка за период и сравнение учреждений. <b>Одно учреждение</b> — только его цифры, по посещениям. Блоки и вкладки, для которых нет данных, не показываются; если за период посещений не было, вместо цифр появится подсказка с кнопками <span class="ui">Все учреждения</span> и <span class="ui">За последний год</span>.</p>
+      <ul>
+        <li><b>Обзор</b> — главное на одном экране: посещения, выявленные и срочные проблемы, просроченные пункты, неустранённые нарушения; как устраняются нарушения и какие не устраняются, по каким направлениям проблемы, как исполняются предписания, подтверждаются ли сигналы. По всем учреждениям — где больше всего проблем, по одному — как менялось число проблем от посещения к посещению. Нажмите на цифру — откроется вкладка, где она складывается.</li>
+        <li><b>Планирование посещений</b> (на обзоре, когда период доходит до сегодня) — сколько учреждений посещено за период и где не были (сначала — где не были ни разу, затем — где давно), сколько там не устранено нарушений; кнопка <span class="ui">Запланировать</span> открывает то же окно, что в «Посещениях», с выбранным учреждением. Ниже — предписания, у которых в ближайшие 30 дней наступает срок пунктов.</li>
+        <li><b>Учреждения</b> (по всем учреждениям) — все учреждения, и не посещавшиеся за период тоже: посещения, проблемы, неустранённые нарушения, последнее и запланированное посещение; строка открывает карточку учреждения. Отсортируйте по «Последнему посещению» — сверху окажутся те, где давно не были.</li>
+        <li><b>Предписания</b> — каждое утверждённое или направленное предписание и рекомендация: учреждение, посещение, просроченные пункты; строка открывает документ. Полоса в предписаниях показывает доли исполненных, частично исполненных, неисполненных и ожидающих проверки пунктов.</li>
+        <li><b>Посещения</b> (по одному учреждению) — посещения за период: проблемы, срочные, пункты предписаний и просроченные; строка открывает посещение.</li>
+        <li><b>Нарушения</b> — реестр нарушений по закрытым посещениям: одно нарушение — одна строка, сколько бы посещений его ни выявили. Отбор сверху: <b>не устранены</b> на конец периода (даже если в периоде учреждение не посещали), <b>дольше полугода</b>, <b>вернулись</b> после устранения, <b>устранены за период</b> — с датой и сроком устранения. Выберите прошлый период — увидите, что было не устранено тогда. Строка открывает последнее посещение, где нарушение выявили.</li>
+        <li><b>Записка ИИ</b> — кнопка <span class="ui">Подготовить записку</span> поручает помощнику ИИ написать текст по цифрам периода: главное, наблюдения, рекомендации. У каждого учреждения своя записка, у «Все учреждения» — своя: выберите учреждение — увидите его последнюю записку. Подготовка займёт несколько минут, можно уйти в другой раздел. <span class="ui">Скопировать текст</span> — чтобы вставить записку в документ. Если записка написана за другой период, появится предупреждение и кнопка <span class="ui">Показать её период</span>.</li>
+      </ul>
+
+      <h3>Шаблоны опросников</h3>
+      <div class="note warn"><p>Этот раздел — для подготовленного человека. Опросники уже настроены. Правят их в <b>конструкторе</b> формами: слева разделы и вопросы, справа — формулировка, варианты ответа с оценкой, когда возникает проблема, нормы; <span class="ui">+ Вопрос</span> добавляет вопрос, <span class="ui">Отменить</span> возвращает последнее изменение. Вкладка «JSON» — для сложных настроек. Если нужно что-то поменять, сохраните изменения в <b>черновик</b> (у модуля он один) и проверьте его справа — в предпросмотре и на вкладке «Изменения», прежде чем нажать <span class="ui">Опубликовать</span>. «Изменения» показывают, чем черновик отличается от опубликованной версии, и предупреждают об опасных правках: удалённый вопрос с неустранёнными нарушениями, сменившийся код вопроса или значение варианта. Опубликованную версию планшеты получат при следующей синхронизации.</p></div>
+    </section>
+
+    <section class="chapter" id="ai">
+      <h2><span class="n">8</span>Помощник ИИ</h2>
+      <p class="lead">Помощник работает на компьютере комиссии. Данные посещений никуда не отправляются, а личные данные людей помощнику недоступны.</p>
+      <ul>
+        <li><b>ИИ-анализ посещения</b> — во вкладке «Выводы и предписания», кнопка <span class="ui">Запустить анализ</span>. Помощник предлагает выводы с цитатами из законов. Каждую цитату система проверяет по тексту закона в базе знаний: непроверенная помечается. Предложение можно принять в выводы, поправив текст и срок, или отклонить.</li>
+        <li><b>Чат с данными</b> — вопросы обычными словами: «Какие проблемы с прогулками были выявлены?», «Что не устранено в СИЗО Алматы?», «Есть ли просроченные пункты предписаний?». Под ответом — источники: щелчок открывает посещение, предписание или пункт закона, по которым дан ответ. Пока модель думает, видно, что она уже сделала; <span class="ui">Остановить</span> прерывает ответ. Ответ можно скопировать и оценить: <span class="ui">Верно</span> или <span class="ui">Неверно</span> с пояснением. Кнопка <span class="ui">Выбрать посещение</span> до первого вопроса — разговор о конкретном посещении. Разговоры сохраняются в истории слева (их видите только вы), её можно отобрать по региону и учреждению; <span class="ui">Новый разговор</span> начинает следующий.</li>
+        <li><b>База знаний</b> — законы, правила, методички, на которые опирается помощник. <span class="ui">Загрузить документ</span> принимает PDF с текстом, DOCX, TXT и HTML до 30 МБ. Строка документа открывает его текст — по пунктам, так, как его читает помощник. Устаревший документ уберите <span class="ui">В архив</span>.</li>
+        <li><b>Модели ИИ</b> — где работает помощник и какая модель отвечает. Обычно ничего менять не нужно; если отметка вверху показывает «ИИ: недоступен», загляните сюда — раздел подскажет, что сделать. В каталоге моделей кольцо с процентом показывает, хватит ли этому компьютеру памяти для модели.</li>
+      </ul>
+      <div class="note warn"><p>Помощник может ошибаться. Всё, что он предлагает, — черновик. Проверяйте формулировки и ссылки на законы перед тем, как включать их в документ.</p></div>
+    </section>
+
+    <section class="chapter" id="safe">
+      <h2><span class="n">9</span>Безопасность и резервные копии</h2>
+      <p class="lead">В системе — сведения о людях в местах заключения. Несколько простых правил защищают их от потери и от посторонних.</p>
+
+      <h3>Самый важный файл — <code>deploy/.env</code></h3>
+      <p>Он создаётся при первом запуске и хранит ключи и пароли системы. Без него:</p>
+      <ul>
+        <li>не расшифровать записи личного приёма и личные данные из анкет — они пропадут навсегда;</li>
+        <li>все пользователи и планшеты должны будут войти заново.</li>
+      </ul>
+      <p>Рядом с ним — папка <code>deploy/tls</code> с сертификатом сервера. Без неё у сервера будет новый код, и все планшеты придётся подключить заново.</p>
+      <div class="note bad"><p>Сохраните копию <code>deploy/.env</code> и папки <code>deploy/tls</code> на флешку и уберите её в сейф. Не пересылайте файл по почте и в мессенджерах, не кладите в общие папки и облако.</p></div>
+
+      <h3>Резервная копия данных</h3>
+      <p>Делайте копию раз в неделю, а также перед обновлением программы. Проще всего — в админке: меню <span class="ui">Администратор</span> (справа вверху) → <span class="ui">Резервные копии</span> → <span class="ui">Создать копию</span>. Там же копию можно скачать на свой компьютер и удалить старые.</p>
+      <p>Или откройте командную строку (Терминал) в папке программы и выполните:</p>
+<pre><code>onk.cmd backup</code></pre>
+      <p>На Mac и Linux — <code>./onk.sh backup</code>. Копия появится в папке <code>deploy/backups</code> — файл вида <code>onk-20261030-153000.sql.gz</code>. Перенесите его на флешку вместе с копией <code>deploy/.env</code> и <code>deploy/tls</code>: копия без ключей бесполезна.</p>
+
+      <h3>Восстановление и переезд на другой компьютер</h3>
+      <ol class="steps">
+        <li><b>На старом компьютере</b>Сделайте резервную копию и перенесите на новый компьютер её файл, <code>deploy/.env</code> и папку <code>deploy/tls</code>.</li>
+        <li><b>На новом компьютере</b>Установите систему по разделу <a href="#install">4</a>, но <b>до первого запуска</b> положите сохранённые <code>.env</code> и папку <code>tls</code> в папку <code>deploy</code>. Файл установки запустите не двойным щелчком, а из командной строки в папке программы, с параметром <code>--no-demo</code> — пустая база без опросников и учебных данных, их принесёт копия: <code>install-windows.cmd --no-demo</code> на Windows, <code>./install-macos.command --no-demo</code> на Mac, <code>./onk.sh start --no-demo</code> на Linux. Затем восстановите копию:
+<pre><code>./onk.sh restore deploy/backups/onk-20261030-153000.sql.gz</code></pre>
+          На Windows вместо <code>./onk.sh</code> — <code>onk.cmd</code>. На вопрос «Продолжить?» ответьте <code>y</code>. Восстановление сначала проверяет копию и заменяет данные, только если всё прошло без ошибок.</li>
+        <li><b>На планшетах</b>Введите новый адрес сервера: на экране «Подготовка к выезду» меню «⋮» → «Сервер синхронизации». Код останется прежним, если перенесли <code>deploy/tls</code>.</li>
+      </ol>
+
+      <h3>Обновление программы</h3>
+      <p>Сделайте резервную копию, скачайте новый релиз в <b>новую</b> папку, <b>скопируйте в неё <code>deploy/.env</code> и папку <code>deploy/tls</code> из старой</b> и запустите файл установки (на Linux — <code>./onk.sh start</code>), как при установке. Данные хранятся в Docker, а не в папке, поэтому не пропадут — но только если ключи в <code>.env</code> прежние.</p>
+
+      <h3>Повседневные правила</h3>
+      <ul>
+        <li>Потеряли планшет или передаёте его другому — «Устройства» → <span class="ui">Отозвать</span>. При следующем подключении все данные с него сотрутся.</li>
+        <li>Человек вышел из комиссии — отключите его учётную запись в «Пользователях».</li>
+        <li>Админка — только во внутренней сети комиссии или через VPN. Не открывайте доступ к ней из интернета.</li>
+        <li>Пароли не записывайте на стикерах и не передавайте третьим лицам.</li>
+      </ul>
+    </section>
+
+    <section class="chapter" id="help">
+      <h2><span class="n">10</span>Если что-то не так</h2>
+      <p class="lead">Частые ситуации и что делать. Нажмите на вопрос, чтобы открыть ответ.</p>
+
+      <details class="faq"><summary>«Не найден Docker» или «Docker не запущен»</summary><div><p>Запустите Docker Desktop и дождитесь надписи «Engine running», затем повторите команду. На Linux — проверьте, что вы в группе docker, и войдите в систему заново.</p></div></details>
+      <details class="faq"><summary>«Нужен Git for Windows»</summary><div><p>Запустите <code>install-windows.cmd</code> — он поставит Git for Windows сам. Вручную — с сайта <a href="https://git-scm.com/download/win">git-scm.com</a>, затем повторите <code>onk.cmd start</code>.</p></div></details>
+      <details class="faq"><summary>Окно onk.cmd открылось и сразу закрылось</summary><div><p>Его запустили двойным щелчком, а он ждёт команду. Для установки и запуска дважды щёлкайте <code>install-windows.cmd</code>. Остальные команды набирают в командной строке, открытой в папке программы: щёлкните по адресной строке Проводника, наберите <code>cmd</code> и нажмите <kbd>Enter</kbd>.</p></div></details>
+      <details class="faq"><summary>Установщик: «Установка не завершена»</summary><div><p>Над этой строкой написана причина: нет интернета, мало места на диске, Docker не запустился. Исправьте её и запустите установщик ещё раз — сделанное не потеряется, он продолжит с того же места. Если Docker Desktop пишет о виртуализации, её включают в настройках BIOS/UEFI компьютера (Intel VT-x или AMD SVM) — обратитесь к специалисту.</p></div></details>
+      <details class="faq"><summary>Mac: «не удалось проверить разработчика» для install-macos.command</summary><div><p>«Системные настройки» → «Конфиденциальность и безопасность» → внизу «Всё равно открыть». Или откройте «Терминал», наберите <code>bash</code>, пробел, перетащите файл в окно и нажмите <kbd>Enter</kbd>.</p></div></details>
+      <details class="faq"><summary>«Сервисы не поднялись»</summary><div><p>Подождите пару минут и выполните <code>start</code> ещё раз. Если не помогло — перезагрузите компьютер, запустите Docker Desktop и повторите. Для специалиста: подробности в <code>onk.cmd logs</code> (<code>./onk.sh logs</code>).</p></div></details>
+      <details class="faq"><summary>Админка не открывается в браузере</summary><div><p>На Windows и Mac дважды щёлкните файл установки: он запустит систему, если она остановлена, и откроет админку. Или проверьте, что запущен Docker Desktop и что система запущена (<code>onk.cmd status</code>). Адрес — <code>http://localhost:8088</code> на самом сервере или <code>http://IP-адрес-сервера:8088</code> с другого компьютера в той же сети.</p></div></details>
+      <details class="faq"><summary>Порт 8088 занят другой программой</summary><div><p>Запустите систему на другом порту: <code>onk.cmd start --port 8090</code> (<code>./onk.sh start --port 8090</code>). Адрес админки станет <code>http://localhost:8090</code>. Приложение на планшете подключается к другому порту (8443) и не меняется.</p></div></details>
+      <details class="faq"><summary>Не подходит пароль администратора</summary><div><p>Пароль из <code>deploy/.env</code> действует, пока его не сменили в админке. Если его меняли и забыли — другой администратор задаёт новый в анкете пользователя («Новый пароль»).</p></div></details>
+      <details class="faq"><summary>Вверху «ИИ: недоступен» или помощник отвечает очень долго</summary><div><p>Откройте раздел «Модели ИИ» — он покажет, что не так, и подскажет, что сделать. На Windows и Mac выберите вариант «В Windows» или «В macOS»: в Docker модель работает без видеокарты и отвечает в разы медленнее. Пока модель загружается, помощник отвечает «модель недоступна» — остальная система работает. Если загрузку модели прерывали, запустите файл установки ещё раз или команду <code>onk.cmd models</code> (<code>./onk.sh models</code>).</p></div></details>
+      <details class="faq"><summary>Планшет: «Нет Wi-Fi: вход возможен только при подключении к сети»</summary><div><p>Включите Wi-Fi на планшете и подключитесь к той же сети, что и компьютер с системой.</p></div></details>
+      <details class="faq"><summary>Планшет: «Сервер недоступен»</summary><div><p>Проверьте, что система запущена, планшет — в той же сети Wi-Fi, что и компьютер, и адрес сервера верный (раздел «Устройства» админки). На компьютере брандмауэр должен пропускать порт 8443: на Windows установщик открывает его для частных сетей — если установщик предупредил, что сеть «общественная», сделайте её частной («Параметры» → «Сеть и Интернет» → свойства сети); на Mac macOS спрашивает об этом при первом запуске Docker — разрешите. На iPhone и iPad: «Настройки» → «ОНК 2.0» → включите «Локальная сеть».</p></div></details>
+      <details class="faq"><summary>Планшет: «Сертификат сервера не совпадает с закреплённым»</summary><div><p>Планшет подключён к другому серверу, чем раньше. Если систему переустанавливали без папки <code>deploy/tls</code>, у сервера новый код: подключите планшет заново («Изменить» рядом с адресом сервера) и сверьте новый код с админкой. Если систему не трогали — не подключайтесь и сообщите администратору.</p></div></details>
+      <details class="faq"><summary>Планшет: «Сессия на сервере истекла»</summary><div><p>Войдите заново по Wi-Fi — записи посещения на планшете при этом сохраняются.</p></div></details>
+      <details class="faq"><summary>Планшет: «Устройство отозвано администратором»</summary><div><p>Администратор отозвал этот планшет в разделе «Устройства», и данные на нём стёрты. Обратитесь к администратору.</p></div></details>
+      <details class="faq"><summary>Забыли PIN</summary><div><p>Восстановить PIN нельзя. Не подбирайте его: после 5 неверных попыток данные на планшете сотрутся. Сообщите администратору. Начать заново можно только со стёртыми данными — после 5 неверных попыток или переустановки приложения; затем войдите по логину и паролю и придумайте новый PIN. Если записи посещения уже выгружены, ничего не потеряно.</p></div></details>
+    </section>
+
+    <section class="chapter" id="cheat">
+      <h2><span class="n">11</span>Шпаргалка</h2>
+      <p class="lead">Команды выполняются в командной строке (Терминале), открытой в папке программы.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Что сделать</th><th>Windows</th><th>macOS и Linux</th></tr></thead>
+          <tbody>
+            <tr><td>Установить, запустить и открыть админку (двойной щелчок)</td><td><code>install-windows.cmd</code></td><td><code>install-macos.command</code> (Linux — <code>./onk.sh start</code>)</td></tr>
+            <tr><td>Запустить</td><td><code>onk.cmd start</code></td><td><code>./onk.sh start</code></td></tr>
+            <tr><td>Скачать модели ИИ</td><td><code>onk.cmd models</code></td><td><code>./onk.sh models</code></td></tr>
+            <tr><td>Остановить (данные сохраняются)</td><td><code>onk.cmd stop</code></td><td><code>./stop.sh</code></td></tr>
+            <tr><td>Перезапустить</td><td><code>onk.cmd restart</code></td><td><code>./onk.sh restart</code></td></tr>
+            <tr><td>Проверить, всё ли работает</td><td><code>onk.cmd status</code></td><td><code>./onk.sh status</code></td></tr>
+            <tr><td>Резервная копия</td><td><code>onk.cmd backup</code></td><td><code>./onk.sh backup</code></td></tr>
+            <tr><td>Восстановить из копии</td><td><code>onk.cmd restore ФАЙЛ</code></td><td><code>./onk.sh restore ФАЙЛ</code></td></tr>
+            <tr><td>Журнал для специалиста (выход — <kbd>Ctrl</kbd>+<kbd>C</kbd>)</td><td><code>onk.cmd logs</code></td><td><code>./onk.sh logs</code></td></tr>
+            <tr><td>Выключить помощника ОНК</td><td><code>onk.cmd host off</code></td><td><code>./onk.sh host off</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Где что</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>Админка</td><td><code>http://localhost:8088</code> на сервере, <code>http://IP-адрес-сервера:8088</code> в сети комиссии</td></tr>
+            <tr><td>Адрес и код сервера для планшетов</td><td>админка → «Устройства»; планшет — в той же сети Wi-Fi</td></tr>
+            <tr><td>Пароль первого администратора</td><td>строка <code>ONK_ADMIN_PASSWORD=</code> в файле <code>deploy/.env</code>, пока его не сменили в админке</td></tr>
+            <tr><td>Резервные копии</td><td>папка <code>deploy/backups</code></td></tr>
+            <tr><td>Что хранить в сейфе</td><td><code>deploy/.env</code>, папка <code>deploy/tls</code> и свежая резервная копия</td></tr>
+            <tr><td>Подробности для специалиста</td><td><code>README.md</code>, папка <code>docs/</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer>
+  ОНК 2.0 · версия 0.5.0 · Инструкция лежит в репозитории: <code>docs/guide/index.html</code> и прикладывается к каждому релизу вместе с подробными руководствами в PDF (<code>docs/manuals/</code>). Подробности для технических специалистов — в файлах <code>README.md</code> и <code>docs/</code>.
+</footer>
+<a class="top-link" href="#what">↑ Наверх</a>
+
+<script>
+// Кнопка «Копировать» у команд и подсветка текущего раздела в содержании. Без скриптов всё остальное работает.
+document.querySelectorAll("pre").forEach((pre) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "copy"; b.textContent = "Копировать";
+  b.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(pre.querySelector("code").innerText); b.textContent = "Скопировано"; }
+    catch { b.textContent = "Выделите и скопируйте"; }
+    setTimeout(() => { b.textContent = "Копировать"; }, 2000);
+  });
+  pre.appendChild(b);
+});
+// Текущий раздел — последний, чей верх уже выше трети экрана.
+const links = [...document.querySelectorAll(".toc a")];
+const chapters = [...document.querySelectorAll("section.chapter")];
+const mark = () => {
+  const current = chapters.filter((c) => c.getBoundingClientRect().top < innerHeight / 3).pop() ?? chapters[0];
+  links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + current.id));
+};
+addEventListener("scroll", mark, { passive: true });
+mark();
+</script>
+</body>
+</html>
